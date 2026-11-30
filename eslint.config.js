@@ -10,6 +10,7 @@ export default tseslint.config(
       "**/dist/**",
       "**/coverage/**",
       "**/cdk.out/**",
+      "**/generated/**",
       "docs/diagrams/**",
     ],
   },

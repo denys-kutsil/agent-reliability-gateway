@@ -5,3 +5,4 @@ pnpm-lock.yaml
 docs/diagrams
 .idea
 cdk.out
+packages/control-plane/src/generated
