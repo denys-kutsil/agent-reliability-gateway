@@ -1,0 +1,9 @@
+// Control plane data model. Tables arrive with their tickets (users, tokens, keys, routes).
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

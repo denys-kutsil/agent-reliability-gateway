@@ -10,11 +10,12 @@ empty-then-growing CDK stack, and the three mock providers (`packages/providers-
 and Lambda with a Function URL) exist; `packages/core` is still a placeholder and the gateway itself
 is not written yet. Fault injection (ARG-04) is written in
 `packages/providers-mock/src/faults/faults.ts`. Run A (ARG-05) is in `packages/agent`; its results
-and hypothesis are in `experiments/README.md`. Next: Stage 0, then Stage 2. Everything below
-describes the intended design from the project plan. Work is tracked as numbered issues (ARG-nn) in
-Linear (workspace "Agent Reliability Gateway", https://linear.app/agent-reliability-gateway), which
-is the source of truth for tasks and acceptance criteria. Read the issue before implementing
-anything.
+and hypothesis are in `experiments/README.md`. The NestJS control-plane skeleton (ARG-48) is in
+`packages/control-plane` (Prisma, Terminus `/health`). Next: the rest of Stage 0, then Stage 2.
+Everything below describes the intended design from the project plan. Work is tracked as numbered
+issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
+https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
+criteria. Read the issue before implementing anything.
 
 ## What this is
 
@@ -91,6 +92,19 @@ pnpm --filter @arg/agent run start --tasks=50 --profiles=high   # smaller or cus
 # tests of one package; add a file name to run one test file
 pnpm --filter @arg/agent test
 ```
+
+Control plane (NestJS, needs Postgres from `pnpm run setup`; no `.env` required):
+
+```
+# http://127.0.0.1:3000/health
+# the PORT, HOST, DATABASE_URL and NODE_ENV variables override the defaults
+pnpm control-plane
+# after editing prisma/schema.prisma (also runs on pnpm install); the client is not committed
+pnpm --filter @arg/control-plane exec prisma generate
+```
+
+The control plane validates its environment at startup (`src/config/env.ts`) and exits with a short
+message naming the bad variable. `DATABASE_URL` is required only when `NODE_ENV=production`.
 
 Planned, not yet present (Stage 1 and later): `pnpm demo` (local run, no AWS account or LLM keys
 needed), `pnpm demo:llm`, `pnpm ingest`, `pnpm eval`. Add exact commands here, including how to run
