@@ -1,54 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 1860 2779.5" width="1860" height="2779.5">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 0 1950 4509.25" width="1950" height="4509.25">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e1e1e"/></marker></defs>
-<rect x="10" y="0" width="1860" height="2779.5" fill="#fff"/>
+<rect x="10" y="0" width="1950" height="4509.25" fill="#fff"/>
 <text x="40" y="56.0" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#1e1e1e" text-anchor="start">Call flow: what happens, in order</text>
 <text x="40" y="82.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">The order of steps is fixed. An early exit at any step is also audited and counted in metrics.</text>
-<rect x="40" y="110" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="110" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
 <text x="165.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">AI agent</text>
 <text x="165.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">decides what to do</text>
 <text x="165.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">calls http_request</text>
-<rect x="350" y="110" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1.0"/>
+<rect x="350" y="110" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
 <text x="475.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">gateway-mcp</text>
 <text x="475.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">receives the call</text>
 <text x="475.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">starts the pipeline</text>
-<rect x="660" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="660" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="785.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">1. Route</text>
 <text x="785.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">rule + Zod + allowlist</text>
 <text x="785.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">fails: call denied</text>
-<rect x="970" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="970" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="1095.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">2. Budget</text>
 <text x="1095.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">call and cost limit</text>
 <text x="1095.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">per taskId</text>
-<rect x="1280" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="1280" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="1405.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">3. Idempotency</text>
 <text x="1405.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">write calls only</text>
 <text x="1405.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">duplicate never hits API</text>
-<rect x="1590" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="1590" y="110" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="1715.0" y="160.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">4. Circuit breaker</text>
 <text x="1715.0" y="181.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">API is down: don&#x27;t call</text>
 <text x="1715.0" y="202.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">one probe after cooldown</text>
-<rect x="40" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="165.0" y="410.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">5. Rate limit</text>
 <text x="165.0" y="431.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">at most N requests</text>
 <text x="165.0" y="452.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">per route</text>
-<rect x="350" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="350" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="475.0" y="410.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">6. Call + retry</text>
 <text x="475.0" y="431.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">timeout; retry only on</text>
 <text x="475.0" y="452.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">429, 503, read timeout</text>
-<rect x="660" y="360" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="660" y="360" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="785.0" y="410.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">External API</text>
 <text x="785.0" y="431.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Calendar / Email / CRM</text>
 <text x="785.0" y="452.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">response or timeout</text>
-<rect x="970" y="360" width="250" height="130" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2" opacity="1.0"/>
+<rect x="970" y="360" width="250" height="130" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
 <text x="1095.0" y="399.5" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">7. Reconcile</text>
 <text x="1095.0" y="420.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">write timed out: GET to</text>
 <text x="1095.0" y="442.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">check if it happened;</text>
 <text x="1095.0" y="463.25" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">no template: unknown</text>
-<rect x="1280" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2" opacity="1.0"/>
+<rect x="1280" y="360" width="250" height="130" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
 <text x="1405.0" y="410.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">8. Complete</text>
 <text x="1405.0" y="431.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">idempotency, audit,</text>
 <text x="1405.0" y="452.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">metrics, event</text>
-<rect x="1590" y="360" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1.0"/>
+<rect x="1590" y="360" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
 <text x="1715.0" y="410.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Result to agent</text>
 <text x="1715.0" y="431.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">success / unknown /</text>
 <text x="1715.0" y="452.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">denied with reason</text>
@@ -69,44 +69,44 @@
 <text x="40" y="616.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">GET from the rule&#x27;s template whether the action already happened.</text>
 <text x="40" y="756.0" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#1e1e1e" text-anchor="start">System: components and data paths</text>
 <text x="40" y="782.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">The gateway is stateless: many copies can run, coordinating only through DynamoDB.</text>
-<rect x="300" y="1300" width="340" height="360" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1" opacity="0.7" stroke-dasharray="8 6"/>
+<rect x="300" y="1300" width="340" height="360" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1" stroke-dasharray="8 6"/>
 <text x="314" y="1326.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">Control plane</text>
-<rect x="690" y="1280" width="620" height="370" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1" opacity="0.7" stroke-dasharray="8 6"/>
+<rect x="690" y="1280" width="620" height="370" rx="12" fill="#f8f9fa" stroke="#868e96" stroke-width="1" stroke-dasharray="8 6"/>
 <text x="704" y="1306.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">Async path (long calls)</text>
-<rect x="40" y="1100" width="200" height="120" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="1100" width="200" height="120" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
 <text x="140.0" y="1145.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Many AI agents</text>
 <text x="140.0" y="1166.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">parallel tasks</text>
 <text x="140.0" y="1187.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">taskId in _meta</text>
-<rect x="330" y="1080" width="260" height="160" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1.0"/>
+<rect x="330" y="1080" width="260" height="160" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
 <text x="460.0" y="1134.5" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">gateway-mcp</text>
 <text x="460.0" y="1155.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">stateless, N copies</text>
 <text x="460.0" y="1177.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">8-step pipeline</text>
 <text x="460.0" y="1198.25" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">state only in DynamoDB</text>
-<rect x="330" y="1360" width="260" height="110" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2" opacity="1.0"/>
+<rect x="330" y="1360" width="260" height="110" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
 <text x="460.0" y="1410.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">control-plane (NestJS)</text>
 <text x="460.0" y="1432.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">routes, keys, limits</text>
-<rect x="330" y="1530" width="260" height="100" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="330" y="1530" width="260" height="100" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="460.0" y="1575.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">PostgreSQL</text>
 <text x="460.0" y="1597.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">users, API keys, routes</text>
-<rect x="720" y="890" width="300" height="170" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="720" y="890" width="300" height="170" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="870.0" y="949.5" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">DynamoDB</text>
 <text x="870.0" y="970.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">idempotency, rate limit,</text>
 <text x="870.0" y="992.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">circuit breaker, budget, jobs</text>
 <text x="870.0" y="1013.25" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">conditional writes, no locks</text>
-<rect x="1100" y="890" width="300" height="120" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="1100" y="890" width="300" height="120" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="1250.0" y="935.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Audit and events</text>
 <text x="1250.0" y="956.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">S3: audit as JSONL batches</text>
 <text x="1250.0" y="977.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">EventBridge: events</text>
-<rect x="1400" y="1100" width="250" height="120" rx="12" fill="#dee2e6" stroke="#495057" stroke-width="2" opacity="1.0"/>
+<rect x="1400" y="1100" width="250" height="120" rx="12" fill="#dee2e6" stroke="#495057" stroke-width="2"/>
 <text x="1525.0" y="1155.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">External HTTP APIs</text>
 <text x="1525.0" y="1177.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">unreliable, rate-limited</text>
-<rect x="720" y="1340" width="220" height="110" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2" opacity="1.0"/>
+<rect x="720" y="1340" width="220" height="110" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
 <text x="830.0" y="1390.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">SQS</text>
 <text x="830.0" y="1412.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">queue for long calls</text>
-<rect x="720" y="1510" width="220" height="100" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2" opacity="1.0"/>
+<rect x="720" y="1510" width="220" height="100" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
 <text x="830.0" y="1555.75" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">DLQ</text>
 <text x="830.0" y="1577.0" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">poison messages</text>
-<rect x="1030" y="1340" width="250" height="110" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1.0"/>
+<rect x="1030" y="1340" width="250" height="110" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
 <text x="1155.0" y="1380.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Lambda worker</text>
 <text x="1155.0" y="1401.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">scales with the queue</text>
 <text x="1155.0" y="1422.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">writes result to jobs</text>
@@ -137,27 +137,27 @@
 <text x="40" y="1828.0" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start">Experiment: how the numbers are made</text>
 <text x="40" y="1856.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">Same tasks, same faults, different protection. Duplicates are counted from provider state, not from what the agent says.</text>
 <text x="40" y="1880.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Solid = built and working. Dashed grey = planned, not built yet.</text>
-<rect x="40" y="1920" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="1920" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
 <text x="165.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Runner [built]</text>
 <text x="165.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">N tasks per profile</text>
 <text x="165.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">writes JSONL results</text>
-<rect x="350" y="1920" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2" opacity="1.0"/>
+<rect x="350" y="1920" width="250" height="130" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
 <text x="475.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Scripted agent [built]</text>
 <text x="475.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">meeting, email, contact</text>
 <text x="475.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">request id + attempt</text>
-<rect x="660" y="1920" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" opacity="1.0" stroke-dasharray="8 6"/>
+<rect x="660" y="1920" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="785.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Gateway [planned]</text>
 <text x="785.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">configs B, C, D</text>
 <text x="785.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Stage 2 and later</text>
-<rect x="970" y="1920" width="250" height="130" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2" opacity="1.0"/>
+<rect x="970" y="1920" width="250" height="130" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
 <text x="1095.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Fault injection [built]</text>
 <text x="1095.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">seed from request id</text>
 <text x="1095.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">5% / 25% / 2 min outage</text>
-<rect x="1280" y="1920" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="1280" y="1920" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="1405.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Mock providers [built]</text>
 <text x="1405.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Calendar, Email, CRM</text>
 <text x="1405.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">real HTTP servers</text>
-<rect x="1590" y="1920" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="1590" y="1920" width="250" height="130" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="1715.0" y="1970.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Provider state [built]</text>
 <text x="1715.0" y="1991.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">every created record</text>
 <text x="1715.0" y="2012.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">stored with clientRef</text>
@@ -171,19 +171,19 @@
 <polyline points="1715,2054 1715,2164 165,2164 165,2054" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
 <text x="180" y="2186.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">runner counts duplicates by reading the provider state (not the agent&#x27;s report)</text>
 <text x="40" y="2244.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#1e1e1e" text-anchor="start">What fault injection does to one request</text>
-<rect x="40" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="165.0" y="2298.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">429 rate limited</text>
 <text x="165.0" y="2319.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Retry-After header</text>
 <text x="165.0" y="2340.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">action NOT done</text>
-<rect x="350" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="350" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="475.0" y="2298.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">503 unavailable</text>
 <text x="475.0" y="2319.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">no useful answer</text>
 <text x="475.0" y="2340.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">action NOT done</text>
-<rect x="660" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2" opacity="1.0"/>
+<rect x="660" y="2258" width="250" height="110" rx="12" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/>
 <text x="785.0" y="2298.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Timeout</text>
 <text x="785.0" y="2319.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">no answer, connection cut</text>
 <text x="785.0" y="2340.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">action NOT done</text>
-<rect x="970" y="2258" width="250" height="110" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2" opacity="1.0"/>
+<rect x="970" y="2258" width="250" height="110" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
 <text x="1095.0" y="2298.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Lost response</text>
 <text x="1095.0" y="2319.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">action DONE, answer lost</text>
 <text x="1095.0" y="2340.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">a repeat = duplicate</text>
@@ -192,23 +192,23 @@
 <text x="1280" y="2314.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#495057" text-anchor="start">A retry has a new attempt number,</text>
 <text x="1280" y="2333.25" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#495057" text-anchor="start">so it can get a different outcome.</text>
 <text x="40" y="2448.0" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#1e1e1e" text-anchor="start">Experiment configurations</text>
-<rect x="40" y="2462" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2" opacity="1.0"/>
+<rect x="40" y="2462" width="250" height="130" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
 <text x="165.0" y="2512.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">A: no gateway [done]</text>
 <text x="165.0" y="2533.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">naive retries</text>
 <text x="165.0" y="2554.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">baseline measured</text>
-<rect x="350" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" opacity="1.0" stroke-dasharray="8 6"/>
+<rect x="350" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="475.0" y="2512.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">B: retries only</text>
 <text x="475.0" y="2533.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">through the gateway</text>
 <text x="475.0" y="2554.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Stage 2</text>
-<rect x="660" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" opacity="1.0" stroke-dasharray="8 6"/>
+<rect x="660" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="785.0" y="2512.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">C: retries + idempotency</text>
 <text x="785.0" y="2533.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">and reconcile</text>
 <text x="785.0" y="2554.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Stage 2</text>
-<rect x="970" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" opacity="1.0" stroke-dasharray="8 6"/>
+<rect x="970" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="1095.0" y="2512.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">D: everything</text>
 <text x="1095.0" y="2533.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">breaker, limits, budget</text>
 <text x="1095.0" y="2554.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Stage 5</text>
-<rect x="1280" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" opacity="1.0" stroke-dasharray="8 6"/>
+<rect x="1280" y="2462" width="250" height="130" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2" stroke-dasharray="8 6"/>
 <text x="1405.0" y="2512.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">E: D + RAG</text>
 <text x="1405.0" y="2533.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">LLM agent reads API docs</text>
 <text x="1405.0" y="2554.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#868e96" text-anchor="middle">Stage 4</text>
@@ -217,4 +217,194 @@
 <text x="40" y="2688.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">  high: 96.5% success, 17% of tasks have a duplicate</text>
 <text x="40" y="2708.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">Goal for B and C: duplicates down to 0 without lowering success.</text>
 <text x="40" y="2746.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Metrics: success rate, tasks with duplicates, p95 latency, calls per task.</text>
+<text x="40" y="2897.5" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#1e1e1e" text-anchor="start">Ядро шлюзу (packages/core): порти, шлях виклику, помилки</text>
+<text x="40" y="2927.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#495057" text-anchor="start">Ядро знає лише інтерфейси. Усе справжнє (AWS, мережа, час) підставляється ззовні.</text>
+<text x="40" y="3011.5" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#1e1e1e" text-anchor="start">1. Порти: що ядру потрібно ззовні</text>
+<text x="40" y="3043.5" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Ядро</text>
+<text x="470" y="3043.5" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Порт (інтерфейс у ports.ts)</text>
+<text x="880" y="3043.5" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Хто його реалізує</text>
+<rect x="40" y="3055.5" width="380" height="742" rx="12" fill="#a5d8ff" stroke="#1971c2" stroke-width="2"/>
+<text x="230.0" y="3347.875" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Ядро</text>
+<text x="230.0" y="3369.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle"></text>
+<text x="230.0" y="3390.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Pipeline з 8 кроків</text>
+<text x="230.0" y="3411.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">порядок фіксований</text>
+<text x="230.0" y="3432.875" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle"></text>
+<text x="230.0" y="3454.125" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Лише типи і логіка.</text>
+<text x="230.0" y="3475.375" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">Ніякого AWS, баз даних,</text>
+<text x="230.0" y="3496.625" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">мережі чи годинника</text>
+<text x="230.0" y="3517.875" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#1e1e1e" text-anchor="middle">машини.</text>
+<rect x="470" y="3055.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3086.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">Clock</text>
+<text x="660.0" y="3106.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">now(), sleep(ms)</text>
+<rect x="880" y="3055.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3086.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: FakeClock (час крутимо руками)</text>
+<text x="1095.0" y="3105.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: справжній час</text>
+<rect x="470" y="3139.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3170.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">RouteTable</text>
+<text x="660.0" y="3190.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">find(виклик) → правило</text>
+<rect x="880" y="3139.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3170.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: список правил у пам&#x27;яті</text>
+<text x="1095.0" y="3189.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: правила з панелі керування</text>
+<rect x="470" y="3223.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3254.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">Upstream</text>
+<text x="660.0" y="3274.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">send(запит) → відповідь / таймаут</text>
+<rect x="880" y="3223.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3254.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: підроблений провайдер</text>
+<text x="1095.0" y="3273.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: справжня мережа</text>
+<rect x="470" y="3307.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3338.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">IdempotencyStore</text>
+<text x="660.0" y="3358.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">begin / complete / release</text>
+<rect x="880" y="3307.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3338.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: Map у пам&#x27;яті</text>
+<text x="1095.0" y="3357.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: DynamoDB</text>
+<rect x="470" y="3391.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3422.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">RateLimitStore</text>
+<text x="660.0" y="3442.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">tryConsume(маршрут)</text>
+<rect x="880" y="3391.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3422.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: у пам&#x27;яті</text>
+<text x="1095.0" y="3441.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: DynamoDB</text>
+<rect x="470" y="3475.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3506.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">CircuitStore</text>
+<text x="660.0" y="3526.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">check / recordSuccess / recordFailure</text>
+<rect x="880" y="3475.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3506.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: у пам&#x27;яті</text>
+<text x="1095.0" y="3525.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: DynamoDB</text>
+<rect x="470" y="3559.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3590.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">BudgetStore</text>
+<text x="660.0" y="3610.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">consume(taskId)</text>
+<rect x="880" y="3559.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3590.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: у пам&#x27;яті</text>
+<text x="1095.0" y="3609.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: DynamoDB</text>
+<rect x="470" y="3643.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3674.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">AuditSink</text>
+<text x="660.0" y="3694.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">record(запис про виклик)</text>
+<rect x="880" y="3643.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3674.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: масив</text>
+<text x="1095.0" y="3693.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: S3 (файли JSONL)</text>
+<rect x="470" y="3727.5" width="380" height="70" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="660.0" y="3758.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">EventBus</text>
+<text x="660.0" y="3778.5" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">publish(подія)</text>
+<rect x="880" y="3727.5" width="430" height="70" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1095.0" y="3758.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">Тест: масив</text>
+<text x="1095.0" y="3777.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">AWS: EventBridge</text>
+<polyline points="424,3090.5 466,3090.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3090.5 876,3090.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3174.5 466,3174.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3174.5 876,3174.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3258.5 466,3258.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3258.5 876,3258.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3342.5 466,3342.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3342.5 876,3342.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3426.5 466,3426.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3426.5 876,3426.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3510.5 466,3510.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3510.5 876,3510.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3594.5 466,3594.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3594.5 876,3594.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3678.5 466,3678.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3678.5 876,3678.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="424,3762.5 466,3762.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="854,3762.5 876,3762.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<text x="40" y="3883.5" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#1e1e1e" text-anchor="start">2. Один виклик: де він може зупинитись</text>
+<text x="40" y="3909.5" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Виклик агента (HttpCall) входить зліва. Кожен крок або пропускає далі, або зупиняє з результатом.</text>
+<rect x="40" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="145.0" y="3973.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">1. route</text>
+<text x="145.0" y="3992.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">правило, валідація,</text>
+<text x="145.0" y="4010.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">хости</text>
+<rect x="40" y="4081.5" width="210" height="120" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="145.0" y="4119.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">denied</text>
+<text x="145.0" y="4137.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">no_route</text>
+<text x="145.0" y="4156.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">host_not_allowed</text>
+<text x="145.0" y="4175.25" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">invalid_arguments</text>
+<polyline points="145.0,4035.5 145.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="280" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="385.0" y="3973.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">2. budget</text>
+<text x="385.0" y="3992.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">ліміт викликів</text>
+<text x="385.0" y="4010.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">і витрат</text>
+<rect x="280" y="4081.5" width="210" height="120" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="385.0" y="4128.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">denied</text>
+<text x="385.0" y="4147.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">budget_exceeded</text>
+<text x="385.0" y="4165.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">(агент зациклився)</text>
+<polyline points="385.0,4035.5 385.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="254,3986.5 276,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="520" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="625.0" y="3982.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">3. idempotency</text>
+<text x="625.0" y="4001.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">лише для записів</text>
+<rect x="520" y="4081.5" width="210" height="120" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="625.0" y="4119.0" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">вже зроблено:</text>
+<text x="625.0" y="4137.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">response, replayed</text>
+<text x="625.0" y="4156.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">паралельний дубль:</text>
+<text x="625.0" y="4175.25" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">in_progress</text>
+<polyline points="625.0,4035.5 625.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="494,3986.5 516,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="760" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="865.0" y="3982.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">4. circuit</text>
+<text x="865.0" y="4001.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">API живий?</text>
+<rect x="760" y="4081.5" width="210" height="120" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="865.0" y="4128.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">denied</text>
+<text x="865.0" y="4147.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">circuit_open</text>
+<text x="865.0" y="4165.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">(API лежить)</text>
+<polyline points="865.0,4035.5 865.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="734,3986.5 756,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1000" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="1105.0" y="3982.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">5. rate_limit</text>
+<text x="1105.0" y="4001.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">не частіше N/с</text>
+<rect x="1000" y="4081.5" width="210" height="120" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="1105.0" y="4128.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">denied</text>
+<text x="1105.0" y="4147.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">rate_limited</text>
+<text x="1105.0" y="4165.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">(коли зайти знову)</text>
+<polyline points="1105.0,4035.5 1105.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="974,3986.5 996,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1240" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="1345.0" y="3982.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">6. upstream</text>
+<text x="1345.0" y="4001.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">виклик + повтори</text>
+<rect x="1240" y="4081.5" width="210" height="120" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1345.0" y="4128.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">успіх: response</text>
+<text x="1345.0" y="4147.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">помилка: failed</text>
+<text x="1345.0" y="4165.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">(повтори вичерпано)</text>
+<polyline points="1345.0,4035.5 1345.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="1214,3986.5 1236,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1480" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="1585.0" y="3973.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">7. reconcile</text>
+<text x="1585.0" y="3992.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">звірка після</text>
+<text x="1585.0" y="4010.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">таймауту запису</text>
+<rect x="1480" y="4081.5" width="210" height="120" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="1585.0" y="4128.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">знайшли: response</text>
+<text x="1585.0" y="4147.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">не знайшли: повтор</text>
+<text x="1585.0" y="4165.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">немає звірки: unknown</text>
+<polyline points="1585.0,4035.5 1585.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="1454,3986.5 1476,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="1720" y="3941.5" width="210" height="90" rx="12" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/>
+<text x="1825.0" y="3973.375" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">8. complete</text>
+<text x="1825.0" y="3992.125" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">запис в аудит,</text>
+<text x="1825.0" y="4010.875" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">подія</text>
+<rect x="1720" y="4081.5" width="210" height="120" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="1825.0" y="4137.75" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">response</text>
+<text x="1825.0" y="4156.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#1e1e1e" text-anchor="middle">(успіх)</text>
+<polyline points="1825.0,4035.5 1825.0,4077.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<polyline points="1694,3986.5 1716,3986.5" fill="none" stroke="#1e1e1e" stroke-width="2" marker-end="url(#ah)"/>
+<text x="40" y="4230.5" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#495057" text-anchor="start">Червоне: шлюз сам зупинив, провайдера не чіпали.   Жовте: особливі стани.   Зелене: успіх.</text>
+<text x="40" y="4293.5" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#1e1e1e" text-anchor="start">3. Клас помилки (ErrorClass): що робити далі</text>
+<rect x="40" y="4315.5" width="420" height="135" rx="12" fill="#b2f2bb" stroke="#2f9e44" stroke-width="2"/>
+<text x="250.0" y="4359.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">retryable</text>
+<text x="250.0" y="4379.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">429, 503, читання</text>
+<text x="250.0" y="4399.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">завершилось таймаутом</text>
+<text x="250.0" y="4419.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">→ повторити з паузою</text>
+<rect x="510" y="4315.5" width="420" height="135" rx="12" fill="#ffc9c9" stroke="#e03131" stroke-width="2"/>
+<text x="720.0" y="4349.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">ambiguous</text>
+<text x="720.0" y="4369.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">таймаут під час ЗАПИСУ:</text>
+<text x="720.0" y="4389.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">дія могла виконатись</text>
+<text x="720.0" y="4409.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">→ НЕ повторювати.</text>
+<text x="720.0" y="4429.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">Спершу звірити</text>
+<rect x="980" y="4315.5" width="420" height="135" rx="12" fill="#ffec99" stroke="#f08c00" stroke-width="2"/>
+<text x="1190.0" y="4359.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">unauthorized</text>
+<text x="1190.0" y="4379.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">401</text>
+<text x="1190.0" y="4399.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">→ оновити токен,</text>
+<text x="1190.0" y="4419.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">одна спроба</text>
+<rect x="1450" y="4315.5" width="420" height="135" rx="12" fill="#f1f3f5" stroke="#868e96" stroke-width="2"/>
+<text x="1660.0" y="4359.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">permanent</text>
+<text x="1660.0" y="4379.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">помилка валідації 4xx,</text>
+<text x="1660.0" y="4399.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">невідомий шлях</text>
+<text x="1660.0" y="4419.0" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#1e1e1e" text-anchor="middle">→ не повторювати</text>
+<text x="510" y="4475.5" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#e03131" text-anchor="start">Це серце проєкту: агент у конфігу A повторює саме тут і робить дублі.</text>
 </svg>
