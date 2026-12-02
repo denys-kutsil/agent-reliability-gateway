@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+import {
+  FakeClock,
+  FakeUpstream,
+  InMemoryAuditSink,
+  InMemoryBudgetStore,
+  InMemoryCircuitStore,
+  InMemoryEventBus,
+  InMemoryIdempotencyStore,
+  InMemoryRateLimitStore,
+  InMemoryRouteTable,
+} from "./adapters/index.js";
+import { createPipeline, type PipelineOptions } from "./pipeline.js";
+import type { HttpCall, Route, RoutePolicy } from "./types.js";
+
+function setup(policy: RoutePolicy = {}, options: PipelineOptions = {}, routes?: Route[]) {
+  const clock = new FakeClock(1000);
+  const upstream = new FakeUpstream();
+  const audit = new InMemoryAuditSink();
+  const events = new InMemoryEventBus();
+  const handle = createPipeline(
+    {
+      clock,
+      routes: new InMemoryRouteTable(
+        routes ?? [{ id: "cal", match: { host: "cal.example.com", path: "/*" }, policy }],
+      ),
+      upstream,
+      idempotency: new InMemoryIdempotencyStore(clock),
+      rateLimits: new InMemoryRateLimitStore(clock),
+      circuits: new InMemoryCircuitStore(clock),
+      budgets: new InMemoryBudgetStore(),
+      audit,
+      events,
+    },
+    options,
+  );
+  return { handle, upstream, audit, events, clock };
+}
+
+const post = (body = '{"title":"x"}', taskId = "t1"): HttpCall => ({
+  method: "POST",
+  url: "https://cal.example.com/events",
+  headers: {},
+  body,
+  taskId,
+});
+const get = (): HttpCall => ({
+  method: "GET",
+  url: "https://cal.example.com/events",
+  headers: {},
+  taskId: "t1",
+});
+
+describe("pipeline: the happy path", () => {
+  it("sends a write once, returns the answer and audits it", async () => {
+    const { handle, upstream, audit } = setup();
+    const out = await handle(post());
+    expect(out).toMatchObject({ kind: "response", status: 200, replayed: false });
+    expect(upstream.requests).toHaveLength(1);
+    expect(audit.entries).toHaveLength(1);
+    expect(audit.entries[0]).toMatchObject({
+      endedAt: "complete",
+      outcome: "response",
+      attempts: 1,
+    });
+  });
+
+  it("does not call the provider for a repeated write (replayed)", async () => {
+    const { handle, upstream } = setup();
+    await handle(post());
+    const second = await handle(post());
+    expect(second).toMatchObject({ kind: "response", replayed: true });
+    expect(upstream.requests).toHaveLength(1);
+  });
+
+  it("treats the same write in another task as a different action", async () => {
+    const { handle, upstream } = setup();
+    await handle(post("{}", "t1"));
+    await handle(post("{}", "t2"));
+    expect(upstream.requests).toHaveLength(2);
+  });
+
+  it("never applies idempotency to reads", async () => {
+    const { handle, upstream } = setup();
+    await handle(get());
+    await handle(get());
+    expect(upstream.requests).toHaveLength(2);
+  });
+
+  it("parallel identical writes reach the provider once", async () => {
+    const { handle, upstream } = setup();
+    const results = await Promise.all(Array.from({ length: 10 }, () => handle(post())));
+    expect(upstream.requests).toHaveLength(1);
+    expect(results.filter((r) => r.kind === "in_progress" || r.kind === "response")).toHaveLength(
+      10,
+    );
+  });
+});
+
+describe("pipeline: early exits are denied, audited and never reach the provider", () => {
+  it("step 1: no route", async () => {
+    const { handle, upstream, audit } = setup({}, {}, []);
+    const out = await handle(get());
+    expect(out).toMatchObject({ kind: "denied", reason: "no_route" });
+    expect(upstream.requests).toHaveLength(0);
+    expect(audit.entries[0]).toMatchObject({ endedAt: "route", outcome: "denied", attempts: 0 });
+  });
+
+  it("step 1: invalid URL", async () => {
+    const { handle, audit } = setup();
+    const out = await handle({ ...get(), url: "not a url" });
+    expect(out).toMatchObject({ kind: "denied", reason: "invalid_arguments" });
+    expect(audit.entries).toHaveLength(1);
+  });
+
+  it("step 1: unknown host passes through (audit only) when allowed", async () => {
+    const { handle, upstream, audit } = setup({}, { allowUnknownHosts: true }, []);
+    const out = await handle(get());
+    expect(out).toMatchObject({ kind: "response", status: 200 });
+    expect(upstream.requests).toHaveLength(1);
+    expect(audit.entries).toHaveLength(1);
+  });
+
+  it("step 2: budget exceeded, with an event", async () => {
+    const { handle, upstream, audit, events } = setup(
+      {},
+      { budget: { maxCalls: 1, maxCostUsd: 1 } },
+    );
+    await handle(get());
+    const out = await handle(get());
+    expect(out).toMatchObject({ kind: "denied", reason: "budget_exceeded" });
+    expect(upstream.requests).toHaveLength(1);
+    expect(audit.entries[1]).toMatchObject({ endedAt: "budget", outcome: "denied" });
+    expect(events.events).toContainEqual({ type: "BudgetExceeded", taskId: "t1" });
+  });
+
+  it("step 3: a parallel duplicate gets in_progress", async () => {
+    const { handle, audit } = setup();
+    const [a, b] = await Promise.all([handle(post()), handle(post())]);
+    const kinds = [a.kind, b.kind].sort();
+    expect(kinds).toEqual(["in_progress", "response"]);
+    expect(audit.entries.map((e) => e.endedAt).sort()).toEqual(["complete", "idempotency"]);
+  });
+
+  it("step 3: a replay is audited at idempotency", async () => {
+    const { handle, audit } = setup();
+    await handle(post());
+    await handle(post());
+    expect(audit.entries[1]).toMatchObject({ endedAt: "idempotency", attempts: 0 });
+  });
+
+  it("step 4: open circuit denies and frees the idempotency key", async () => {
+    const breaker = { failureThreshold: 1, windowMs: 60_000, cooldownMs: 30_000 };
+    const { handle, upstream, audit, events, clock } = setup({ circuitBreaker: breaker });
+    upstream.enqueue({ kind: "response", status: 503, headers: {}, body: "" });
+    await handle(get()); // 503 opens the circuit
+    expect(events.events).toContainEqual({ type: "CircuitOpened", key: "cal.example.com" });
+    const out = await handle(post());
+    expect(out).toMatchObject({ kind: "denied", reason: "circuit_open" });
+    expect(upstream.requests).toHaveLength(1);
+    expect(audit.entries[1]).toMatchObject({ endedAt: "circuit", attempts: 0 });
+    // the key was released: after the cooldown the same write runs (as the probe)
+    await clock.advance(30_000);
+    expect(await handle(post())).toMatchObject({ kind: "response", replayed: false });
+  });
+
+  it("step 5: rate limit denies and the key is freed for later", async () => {
+    const { handle, upstream, audit, clock } = setup({
+      rateLimit: { capacity: 1, refillPerSecond: 1 },
+    });
+    await handle(get());
+    const denied = await handle(post());
+    expect(denied).toMatchObject({ kind: "denied", reason: "rate_limited" });
+    expect(audit.entries[1]).toMatchObject({ endedAt: "rate_limit", attempts: 0 });
+    expect(upstream.requests).toHaveLength(1);
+    await clock.advance(1000); // one token is back, and the denied write's key was freed
+    expect(await handle(post())).toMatchObject({ kind: "response", replayed: false });
+  });
+});
+
+describe("pipeline: failures at the provider", () => {
+  it("a write timeout is unknown, not retried, and the key stays held", async () => {
+    const { handle, upstream, audit } = setup();
+    upstream.enqueue({ kind: "timeout" });
+    const out = await handle(post());
+    expect(out.kind).toBe("unknown");
+    expect(audit.entries[0]).toMatchObject({ endedAt: "reconcile", outcome: "unknown" });
+    // a repeat must not reach the provider while the first may still have happened
+    const again = await handle(post());
+    expect(again.kind).toBe("in_progress");
+    expect(upstream.requests).toHaveLength(1);
+  });
+
+  it("a failing read is failed/retryable and audited", async () => {
+    const { handle, upstream, audit } = setup();
+    upstream.enqueue({ kind: "timeout" });
+    const out = await handle(get());
+    expect(out).toMatchObject({ kind: "failed", errorClass: "retryable" });
+    expect(audit.entries[0]).toMatchObject({ endedAt: "upstream", outcome: "failed" });
+  });
+
+  it("a write answered 503 frees the key so the agent can try again", async () => {
+    const { handle, upstream } = setup();
+    upstream.enqueue({ kind: "response", status: 503, headers: {}, body: "" });
+    const first = await handle(post());
+    expect(first).toMatchObject({ kind: "failed", errorClass: "retryable", status: 503 });
+    const second = await handle(post());
+    expect(second).toMatchObject({ kind: "response", replayed: false });
+    expect(upstream.requests).toHaveLength(2);
+  });
+
+  it("classifies 401 and 400", async () => {
+    const { handle, upstream } = setup();
+    upstream.enqueue(
+      { kind: "response", status: 401, headers: {}, body: "" },
+      { kind: "response", status: 400, headers: {}, body: "" },
+    );
+    expect(await handle(get())).toMatchObject({ errorClass: "unauthorized" });
+    expect(await handle(get())).toMatchObject({ errorClass: "permanent" });
+  });
+});

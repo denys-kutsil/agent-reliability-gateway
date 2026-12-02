@@ -1,0 +1,120 @@
+import type {
+  CircuitBreakerConfig,
+  HttpCall,
+  HttpResponse,
+  PipelineStep,
+  RateLimitConfig,
+  Route,
+  UpstreamRequest,
+  UpstreamResult,
+} from "./types.js";
+
+/**
+ * Ports: what the core needs from the outside world, as interfaces.
+ * The core depends on these, never on DynamoDB, SQS, S3 or the clock of the machine.
+ * Adapters (in memory for tests, DynamoDB in AWS) plug in from outside.
+ */
+
+/** Time. Tests use a FakeClock they move by hand, so "after 30 seconds" takes no real time. */
+export interface Clock {
+  /** Milliseconds since the epoch. */
+  now(): number;
+  sleep(ms: number): Promise<void>;
+}
+
+/** Finds the route rule for a call. May cache (routes change rarely). */
+export interface RouteTable {
+  find(call: HttpCall): Promise<Route | undefined>;
+}
+
+/** The real provider. The only place where the network is touched. */
+export interface Upstream {
+  send(request: UpstreamRequest): Promise<UpstreamResult>;
+}
+
+// --- Idempotency ----------------------------------------------------------------------------
+
+export type IdempotencyStart =
+  /** First time (or an earlier attempt's lease expired): go and call the provider. */
+  | { state: "acquired" }
+  /** Another call with the same key is running right now: do not call the provider again. */
+  | { state: "in_progress" }
+  /** The same action already finished: return this answer, do not call the provider. */
+  | { state: "completed"; response: HttpResponse };
+
+/** Remembers which actions were already done, so a repeated action is not executed twice. */
+export interface IdempotencyStore {
+  /** Atomic: of N parallel calls with the same key exactly one gets "acquired". */
+  begin(key: string, leaseMs: number): Promise<IdempotencyStart>;
+  /** The action finished: store the answer for later duplicates. */
+  complete(key: string, response: HttpResponse): Promise<void>;
+  /** The attempt failed and nothing was done: free the key so a retry can run. */
+  release(key: string): Promise<void>;
+}
+
+// --- Rate limit, circuit breaker, budget -----------------------------------------------------
+
+export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterMs: number };
+
+export interface RateLimitStore {
+  /** Takes one token from the route's bucket if there is one. */
+  tryConsume(routeId: string, limit: RateLimitConfig): Promise<RateLimitDecision>;
+}
+
+export type CircuitDecision =
+  { allowed: true; probe: boolean } | { allowed: false; retryAfterMs: number };
+
+export interface CircuitStore {
+  /**
+   * Asks whether a call may go to this provider. Open: no. After the cooldown exactly one
+   * caller gets `probe: true`; everyone else is still refused until the probe finishes.
+   */
+  check(key: string, config: CircuitBreakerConfig): Promise<CircuitDecision>;
+  recordSuccess(key: string): Promise<void>;
+  /** Tells whether this failure opened the circuit, so the caller can raise an alert. */
+  recordFailure(key: string, config: CircuitBreakerConfig): Promise<{ opened: boolean }>;
+}
+
+export interface BudgetLimits {
+  maxCalls: number;
+  maxCostUsd: number;
+}
+
+export type BudgetDecision =
+  { allowed: true; callsLeft: number } | { allowed: false; exceeded: "calls" | "cost" };
+
+export interface BudgetStore {
+  /** Counts one more call for the task, unless that would pass a limit. */
+  consume(taskId: string, limits: BudgetLimits): Promise<BudgetDecision>;
+}
+
+// --- Audit and events ------------------------------------------------------------------------
+
+/** One line of audit per call, including calls that were stopped early. No keys, no bodies. */
+export interface AuditEntry {
+  at: number;
+  taskId: string;
+  routeId?: string;
+  method: string;
+  host: string;
+  /** The step the call ended at ("complete" if it went all the way). */
+  endedAt: PipelineStep;
+  outcome: "response" | "denied" | "in_progress" | "unknown" | "failed";
+  status?: number;
+  attempts: number;
+  latencyMs: number;
+}
+
+export interface AuditSink {
+  record(entry: AuditEntry): Promise<void>;
+}
+
+/** Things worth reacting to (an alert, a metric). Fire and forget: must not break the call. */
+export type GatewayEvent =
+  | { type: "CircuitOpened"; key: string }
+  | { type: "BudgetExceeded"; taskId: string }
+  | { type: "HttpCallFailed"; taskId: string; routeId?: string; message: string };
+
+export interface EventBus {
+  publish(event: GatewayEvent): Promise<void>;
+}

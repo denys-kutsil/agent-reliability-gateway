@@ -11,9 +11,9 @@ and Lambda with a Function URL) exist; `packages/core` is still a placeholder an
 is not written yet. Fault injection (ARG-04) is written in
 `packages/providers-mock/src/faults/faults.ts`. Run A (ARG-05) is in `packages/agent`; its results
 and hypothesis are in `experiments/README.md`. The NestJS control-plane skeleton (ARG-48) is in
-`packages/control-plane` (Prisma, Terminus `/health`). Next: the rest of Stage 0, then Stage 2.
-Everything below describes the intended design from the project plan. Work is tracked as numbered
-issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
+`packages/control-plane` (Prisma, Terminus `/health`). Next: Stage 2, the gateway core. Everything
+below describes the intended design from the project plan. Work is tracked as numbered issues
+(ARG-nn) in Linear (workspace "Agent Reliability Gateway",
 https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
 criteria. Read the issue before implementing anything.
 
@@ -208,8 +208,9 @@ C), 3 LLM layer, 4 RAG (run E), 5 protection and operations (token bucket, circu
 async via SQS, audit), 6 deeper MCP, events and OpenTelemetry tracing, 7 system design doc, 8
 analysis and publication.
 
-Current focus is the minimum slice: Stage 1, then Stage 0, then Stage 2. Do not start later stages
-until this slice works end to end.
+Current focus is the gateway: Stage 1 is done, Stage 2 (gateway core) is next. Stage 0 has its
+skeleton (ARG-48); the rest of it (auth, roles, API keys, management endpoints, tests) is postponed
+by decision and comes after the gateway works end to end. Do not start later stages until then.
 
 Experiment configurations: A no gateway (naive retries), B retries only, C retries + idempotency, D
 everything, E D + RAG for the LLM agent.
