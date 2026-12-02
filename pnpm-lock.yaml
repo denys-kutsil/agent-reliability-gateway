@@ -42,6 +42,22 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
+  packages/adapters-aws:
+    dependencies:
+      '@arg/core':
+        specifier: workspace:*
+        version: link:../core
+      '@aws-sdk/client-dynamodb':
+        specifier: ^3.1172.0
+        version: 3.1172.0
+      '@aws-sdk/lib-dynamodb':
+        specifier: ^3.1175.0
+        version: 3.1175.0(@aws-sdk/client-dynamodb@3.1172.0)
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+
   packages/agent:
     dependencies:
       '@arg/providers-mock':

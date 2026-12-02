@@ -1,0 +1,22 @@
+{
+  "name": "@arg/adapters-aws",
+  "version": "0.0.0",
+  "private": true,
+  "description": "AWS adapters for the core ports (DynamoDB first). The core never imports this package.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arg/core": "workspace:*",
+    "@aws-sdk/client-dynamodb": "^3.1172.0",
+    "@aws-sdk/lib-dynamodb": "^3.1175.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5"
+  }
+}
