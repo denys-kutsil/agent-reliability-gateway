@@ -23,6 +23,7 @@ import {
   type Route,
   type UpstreamResult,
 } from "./types.js";
+import { idempotencyKey } from "./idempotency-key.js";
 import { parseUrl } from "./url.js";
 
 export interface PipelineDeps {
@@ -52,10 +53,6 @@ const DEFAULTS = {
   idempotencyLeaseMs: 30_000,
   upstreamTimeoutMs: 10_000,
 } satisfies Required<PipelineOptions>;
-
-/** Until the real key (sha256 of the canonical body, `keyFrom`) arrives in ARG-08. */
-const idempotencyKey = (call: HttpCall): string =>
-  [call.taskId, call.method, call.url, call.body ?? ""].join("\n");
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
@@ -161,7 +158,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     }
 
     // 3. idempotency (writes only)
-    const key = isWrite(call.method) ? idempotencyKey(call) : undefined;
+    const key = isWrite(call.method) ? idempotencyKey(call, route) : undefined;
     if (key !== undefined) {
       const start = await deps.idempotency.begin(key, settings.idempotencyLeaseMs);
       if (start.state === "in_progress") return finish("idempotency", { kind: "in_progress" }, 0);
