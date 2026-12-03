@@ -24,6 +24,7 @@ import {
   type UpstreamResult,
 } from "./types.js";
 import { idempotencyKey } from "./idempotency-key.js";
+import { isRetryable, retryDelayMs } from "./retry.js";
 import { parseUrl } from "./url.js";
 
 export interface PipelineDeps {
@@ -36,6 +37,8 @@ export interface PipelineDeps {
   budgets: BudgetStore;
   audit: AuditSink;
   events: EventBus;
+  /** Returns a number in [0, 1). Tests pass a fixed one; default is Math.random. */
+  random?: () => number;
 }
 
 export interface PipelineOptions {
@@ -45,6 +48,8 @@ export interface PipelineOptions {
   /** How long one attempt may hold an idempotency key before another may take it over. */
   idempotencyLeaseMs?: number;
   upstreamTimeoutMs?: number;
+  /** All attempts and waits of one call must fit in this time; no retry starts after it. */
+  deadlineMs?: number;
 }
 
 const DEFAULTS = {
@@ -52,6 +57,7 @@ const DEFAULTS = {
   budget: { maxCalls: 50, maxCostUsd: 1 },
   idempotencyLeaseMs: 30_000,
   upstreamTimeoutMs: 10_000,
+  deadlineMs: 30_000,
 } satisfies Required<PipelineOptions>;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
@@ -66,8 +72,8 @@ function classify(status: number): ErrorClass {
  * Builds the gateway's call pipeline: eight steps in a fixed order (see PIPELINE_STEPS).
  * Every call ends in exactly one CallOutcome and exactly one audit entry, early exits included.
  *
- * ARG-06 scope: one attempt at the provider. Retry (ARG-09) and reconcile (ARG-10) are not here:
- * a write that timed out is reported as `unknown`, a failing read as `failed`.
+ * Retry (ARG-09): 429, 503 and read timeouts are repeated per the route's `retry` policy.
+ * Reconcile (ARG-10) is not here yet: a write that timed out is reported as `unknown`.
  */
 export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}) {
   const settings = { ...DEFAULTS, ...options };
@@ -200,19 +206,40 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       }
     }
 
-    // 6. the call (one attempt for now)
-    const result = await deps.upstream.send({
-      method: call.method,
-      url: call.url,
-      headers: call.headers,
-      ...(call.body === undefined ? {} : { body: call.body }),
-      timeoutMs: settings.upstreamTimeoutMs,
-    });
+    // 6. the call, with retry for safe errors only
+    const retry = route.policy.retry;
+    const maxAttempts = retry?.maxAttempts ?? 1;
+    const random = deps.random ?? Math.random;
+    let attempts = 0;
+    let result: UpstreamResult;
+    for (;;) {
+      attempts++;
+      result = await deps.upstream.send({
+        method: call.method,
+        url: call.url,
+        headers: call.headers,
+        ...(call.body === undefined ? {} : { body: call.body }),
+        timeoutMs: settings.upstreamTimeoutMs,
+      });
+      if (
+        !retry ||
+        attempts >= maxAttempts ||
+        (result.kind === "response" && !isFailureStatus(result.status)) ||
+        !isRetryable(call.method, result)
+      ) {
+        break;
+      }
+      const delay = retryDelayMs(attempts - 1, retry, result, deps.clock.now(), random);
+      if (deps.clock.now() + delay - startedAt > settings.deadlineMs) break;
+      await deps.clock.sleep(delay);
+      // every attempt is a request to the provider, so every attempt needs a token
+      if (limit && !(await deps.rateLimits.tryConsume(route.id, limit)).allowed) break;
+    }
 
     if (result.kind === "response" && !isFailureStatus(result.status)) {
       if (breaker) await deps.circuits.recordSuccess(host);
       const response = toResponse(result);
-      return completeWith(response);
+      return completeWith(response, attempts);
     }
 
     // The provider is unhealthy: count it for the circuit breaker.
@@ -237,7 +264,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
           kind: "unknown",
           message: `The write may or may not have happened (${describeFailure(result)}).`,
         },
-        1,
+        attempts,
       );
     }
 
@@ -255,13 +282,13 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
         ...(result.kind === "response" ? { status: result.status } : {}),
         message,
       },
-      1,
+      attempts,
     );
 
     // 8. complete: remember the answer for duplicates, audit, return.
-    async function completeWith(response: HttpResponse): Promise<CallOutcome> {
+    async function completeWith(response: HttpResponse, tries: number): Promise<CallOutcome> {
       if (key !== undefined) await deps.idempotency.complete(key, response);
-      return finish("complete", { kind: "response", replayed: false, ...response }, 1);
+      return finish("complete", { kind: "response", replayed: false, ...response }, tries);
     }
   };
 }
