@@ -7,3 +7,10 @@ export const packageName = "@arg/core" as const;
 export { createPipeline, type PipelineDeps, type PipelineOptions } from "./pipeline.js";
 export { canonicalJson, idempotencyKey } from "./idempotency-key.js";
 export { sha256Hex } from "./sha256.js";
+export {
+  fullJitterDelayMs,
+  isRetryable,
+  parseRetryAfterMs,
+  retryDelayMs,
+  type RetryPolicy,
+} from "./retry.js";
