@@ -67,6 +67,44 @@ same fault sequence.
   the same settings.
 - One seed, one run per profile. Not a statistical claim.
 
+## Runs B and C: the same agent through the gateway
+
+### Setup
+
+The agent is the same naive agent as in run A: it repeats a failed step at once, up to 3 attempts,
+and sends no `Idempotency-Key`. The only change is that every request goes through the gateway
+pipeline (real clock, real HTTP to the mock providers) instead of straight to the provider. Same
+200 tasks, same profiles, same task ids and the same fault seed rule as in A. Each provider request
+(from the agent's repeat, from a gateway retry, or a reconcile check) draws its own fault.
+
+- B, retries only: gateway retries 429 and 503 (full jitter, honours `Retry-After`, 3 attempts). No
+  idempotency, no reconcile. A write that times out is never repeated by the gateway; the agent
+  gets "unknown" and, being naive, repeats it itself.
+- C, retries + idempotency + reconcile: Calendar has `keyFrom: [clientRef]` and a reconcile GET,
+  Email sends its `Idempotency-Key` to the provider, CRM has neither (known limitation below).
+
+The gateway returns its outcomes to the agent as HTTP statuses: `unknown` as 504, `in_progress` as
+409, `denied` as 403, a failure as the provider status or 502.
+
+### Hypotheses (written before the first run of B and C)
+
+Author's guesses, recorded before any B or C number exists:
+
+- B: the gateway does not repeat lost writes, but the naive agent still does, so duplicates stay
+  near A (17% of tasks at `high`), not zero. I expect B to be no better than A on duplicates, and
+  worse on p95, because the gateway waits for `Retry-After` (1 s) and A does not wait at all.
+- B: success rate at `high` is at or above A (96.5%), because the gateway adds 3 attempts under the
+  agent's 3.
+- C: no duplicates in Calendar and Email at any profile (the mechanism makes them impossible, so
+  this is not a guess but a check). CRM duplicates also 0, because the gateway never repeats a CRM
+  write it cannot check.
+- C: success rate at `high` is lower than A. The cost of safety: a CRM write that timed out ends in
+  "unknown", and the held key blocks the agent's repeats. I expect between 85% and 95%.
+- C: p95 is the highest of the three because of the `Retry-After` waits and reconcile checks.
+
+Do not edit this section after the run. If the numbers disagree, add the explanation below the
+results.
+
 ## Known limitation: CRM cannot be reconciled
 
 After a write timeout the gateway asks the provider whether the action happened (Calendar: search by

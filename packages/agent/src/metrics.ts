@@ -1,5 +1,5 @@
 export interface TaskRecord {
-  config: "A";
+  config: "A" | "B" | "C";
   profile: string;
   taskId: string;
   success: boolean;
