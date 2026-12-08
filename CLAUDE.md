@@ -121,8 +121,9 @@ Ports and adapters.
   the core does not depend on Nest.
 - The gateway contains no code for any specific external API. A new API is connected only through
   route rules in `reliability.yaml` (or the control plane): `match` (host, method, path), `auth`
-  (header plus a secret reference), `policy` (idempotency `keyFrom`, retry, rate limit, circuit
-  breaker, reconcile GET template). Never change gateway code to support a new API.
+  (header plus a secret reference), `policy` (idempotency `keyFrom` or provider-side dedupe
+  `header`, retry, rate limit, circuit breaker, reconcile GET template). Never change gateway code
+  to support a new API.
 - API keys exist only in the gateway, as references to env or SSM, never as values in config or the
   database. The agent has no keys, so it cannot bypass the gateway.
 - CI enforces import boundaries (dependency-cruiser): `core` and `gateway-mcp` must not import

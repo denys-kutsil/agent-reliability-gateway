@@ -13,6 +13,7 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
+    "@arg/core": "workspace:*",
     "@arg/providers-mock": "workspace:*"
   },
   "devDependencies": {

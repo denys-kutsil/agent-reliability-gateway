@@ -14,3 +14,4 @@ export {
   retryDelayMs,
   type RetryPolicy,
 } from "./retry.js";
+export { buildReconcileUrl, interpretReconcile, type ReconcileVerdict } from "./reconcile.js";

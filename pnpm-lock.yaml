@@ -60,6 +60,9 @@ importers:
 
   packages/agent:
     dependencies:
+      '@arg/core':
+        specifier: workspace:*
+        version: link:../core
       '@arg/providers-mock':
         specifier: workspace:*
         version: link:../providers-mock
