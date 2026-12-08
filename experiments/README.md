@@ -73,13 +73,13 @@ same fault sequence.
 
 The agent is the same naive agent as in run A: it repeats a failed step at once, up to 3 attempts,
 and sends no `Idempotency-Key`. The only change is that every request goes through the gateway
-pipeline (real clock, real HTTP to the mock providers) instead of straight to the provider. Same
-200 tasks, same profiles, same task ids and the same fault seed rule as in A. Each provider request
+pipeline (real clock, real HTTP to the mock providers) instead of straight to the provider. Same 200
+tasks, same profiles, same task ids and the same fault seed rule as in A. Each provider request
 (from the agent's repeat, from a gateway retry, or a reconcile check) draws its own fault.
 
 - B, retries only: gateway retries 429 and 503 (full jitter, honours `Retry-After`, 3 attempts). No
-  idempotency, no reconcile. A write that times out is never repeated by the gateway; the agent
-  gets "unknown" and, being naive, repeats it itself.
+  idempotency, no reconcile. A write that times out is never repeated by the gateway; the agent gets
+  "unknown" and, being naive, repeats it itself.
 - C, retries + idempotency + reconcile: Calendar has `keyFrom: [clientRef]` and a reconcile GET,
   Email sends its `Idempotency-Key` to the provider, CRM has neither (known limitation below).
 
@@ -104,6 +104,57 @@ Author's guesses, recorded before any B or C number exists:
 
 Do not edit this section after the run. If the numbers disagree, add the explanation below the
 results.
+
+### Results
+
+200 tasks per profile, 3 agent attempts per step, agent and gateway timeout 300 ms, simulated hang
+1000 ms, `Retry-After` 1 s. Raw data: `experiments/{A,B,C}/{low,high}.jsonl`, summaries next to
+them. Reproduce with `pnpm experiment:a`, `pnpm experiment:b`, `pnpm experiment:c`. "calls" are HTTP
+requests the providers received (agent repeats, gateway retries and reconcile checks included).
+
+| config | profile | success | tasks with dup | dup cal / mail / crm | p95     | calls/task |
+| ------ | ------- | ------- | -------------- | -------------------- | ------- | ---------- |
+| A      | low     | 100.0%  | 3.5% (7 dup)   | 1 / 4 / 2            | 301 ms  | 3.15       |
+| B      | low     | 100.0%  | 3.5% (7 dup)   | 1 / 4 / 2            | 306 ms  | 3.15       |
+| C      | low     | 98.5%   | 0.0% (0 dup)   | 0 / 0 / 0            | 332 ms  | 3.16       |
+| A      | high    | 96.5%   | 17.0% (38 dup) | 13 / 15 / 10         | 603 ms  | 3.89       |
+| B      | high    | 100.0%  | 18.5% (43 dup) | 18 / 15 / 10         | 1610 ms | 4.01       |
+| C      | high    | 84.5%   | 0.0% (0 dup)   | 0 / 0 / 0            | 1358 ms | 3.71       |
+
+### Against the hypotheses
+
+- B duplicates near A: held. 18.5% against 17.0% at `high` is 37 against 34 tasks. With 200 tasks
+  the standard error of such a share is about 2.7 points, so this difference is noise, not "B is
+  worse than A". The honest reading is "B is no better than A".
+- B p95 worse than A: held (1610 ms against 603 ms), because the gateway waits for `Retry-After`.
+- B success at or above A: held (100% against 96.5%).
+- C duplicates 0 everywhere: held, including CRM.
+- C success between 85% and 95% at `high`: missed, measured 84.5%, just under the range. The guess
+  about the direction (lower than A) held.
+- C has the highest p95: wrong. B is higher (1610 ms against 1358 ms). C makes fewer calls per task
+  than B (3.71 against 4.01) because a replayed or blocked repeat never reaches the provider.
+
+### What the numbers say
+
+- Retries alone remove nothing: the duplicates come from writes whose answer was lost, and a retry
+  policy that is safe (it never repeats a timed-out write) cannot help when the agent repeats the
+  write itself. B only buys success rate, paid for in latency.
+- Idempotency plus reconcile remove all measured duplicates, at the price of success rate: 15.5
+  points at `high`. The failed tasks are 21 at the CRM step and 10 at the Calendar step. For CRM
+  this is the known limitation below: after a write timeout the result is "unknown" and the key
+  stays held, so the agent's repeats are blocked. For Calendar a likely cause is that the reconcile
+  check itself hit a fault, which also ends in "unknown". The failure mode per request is not
+  recorded, so this cause is not measured.
+- That trade (safe but fails the task, instead of risky but finishes it) is the point of the
+  project, and it is also the main thing for the next stages to improve: a stuck key could be
+  released after a proven "not done", and the reconcile check could be retried.
+
+### Caveats
+
+- One seed, one run per profile and config. Differences of a few points are noise.
+- p95 depends on `Retry-After` (1 s) and on the 300 ms timeout; compare it only inside this table.
+- The agent is naive on purpose. A smarter agent (one that reads "unknown" and checks first) would
+  change B and A, not C.
 
 ## Known limitation: CRM cannot be reconciled
 

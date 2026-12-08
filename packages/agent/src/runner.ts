@@ -94,7 +94,10 @@ export async function runConfig(config: RunConfig, options: RunOptions): Promise
       const calls =
         upstream === undefined
           ? outcome.calls
-          : STEPS.reduce((n, step) => n + (upstream.requests.get(`${outcome.taskId}-${step}`) ?? 0), 0);
+          : STEPS.reduce(
+              (n, step) => n + (upstream.requests.get(`${outcome.taskId}-${step}`) ?? 0),
+              0,
+            );
       records.push({
         config,
         profile: options.profile,

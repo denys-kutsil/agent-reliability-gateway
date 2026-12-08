@@ -12,10 +12,12 @@ const args = new Map(
   }),
 );
 const config = (args.get("config") ?? "A").toUpperCase();
-if (config !== "A" && config !== "B" && config !== "C") throw new Error(`unknown config: ${config}`);
+if (config !== "A" && config !== "B" && config !== "C")
+  throw new Error(`unknown config: ${config}`);
 const tasks = Number(args.get("tasks") ?? DEFAULT_RUN.tasks);
 const profiles = (args.get("profiles") ?? "low,high").split(",");
-const outDir = args.get("out") ?? fileURLToPath(new URL(`../../../experiments/${config}`, import.meta.url));
+const outDir =
+  args.get("out") ?? fileURLToPath(new URL(`../../../experiments/${config}`, import.meta.url));
 
 await mkdir(outDir, { recursive: true });
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

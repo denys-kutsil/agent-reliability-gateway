@@ -1,0 +1,15 @@
+{
+  "profile": "high",
+  "tasks": 200,
+  "successRate": 1,
+  "tasksWithDuplicates": 37,
+  "duplicateRate": 0.185,
+  "totalDuplicates": 43,
+  "duplicatesByProvider": {
+    "calendar": 18,
+    "email": 15,
+    "crm": 10
+  },
+  "p95LatencyMs": 1610,
+  "callsPerTask": 4.015
+}
