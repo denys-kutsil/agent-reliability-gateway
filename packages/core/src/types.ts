@@ -60,7 +60,15 @@ export interface RoutePolicy {
    * Idempotency for write calls. `keyFrom` lists body fields that define "the same action"
    * (e.g. ["clientRef"]). Without it the key covers the whole canonical call.
    */
-  idempotency?: { keyFrom?: string[] };
+  idempotency?: {
+    keyFrom?: string[];
+    /**
+     * The provider deduplicates by this request header (e.g. "Idempotency-Key"). The gateway sends
+     * its key there, so after a write timeout the same request can be repeated: the provider
+     * drops the duplicate itself.
+     */
+    header?: string;
+  };
   retry?: { maxAttempts: number; baseDelayMs: number; capDelayMs: number };
   rateLimit?: RateLimitConfig;
   circuitBreaker?: CircuitBreakerConfig;
@@ -68,7 +76,11 @@ export interface RoutePolicy {
    * After a write timed out, a GET that tells whether it happened, e.g.
    * "/events?clientRef={body.clientRef}". Without it the result is "unknown", never a blind retry.
    */
-  reconcile?: { path: string };
+  reconcile?: {
+    path: string;
+    /** Where the list of found records is in the answer. Default "items"; a bare list also works. */
+    itemsField?: string;
+  };
 }
 
 export interface Route {

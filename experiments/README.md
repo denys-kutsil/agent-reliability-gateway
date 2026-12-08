@@ -66,3 +66,12 @@ same fault sequence.
   300 ms, so p95 mostly counts timed-out attempts. Compare it only between configurations run with
   the same settings.
 - One seed, one run per profile. Not a statistical claim.
+
+## Known limitation: CRM cannot be reconciled
+
+After a write timeout the gateway asks the provider whether the action happened (Calendar: search by
+`clientRef`) or repeats it with the same `Idempotency-Key` so the provider drops the duplicate
+(Email). The CRM mock has neither a search nor an idempotency key, by design. For it the gateway
+returns `unknown` and does not repeat the write. So a lost CRM answer never creates a duplicate
+through the gateway, but the agent is left without a result and must decide itself. Tested in
+`packages/agent/src/gateway-lost-response.test.ts`.

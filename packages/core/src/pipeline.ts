@@ -24,6 +24,7 @@ import {
   type UpstreamResult,
 } from "./types.js";
 import { idempotencyKey } from "./idempotency-key.js";
+import { buildReconcileUrl, interpretReconcile } from "./reconcile.js";
 import { isRetryable, retryDelayMs } from "./retry.js";
 import { parseUrl } from "./url.js";
 
@@ -73,7 +74,8 @@ function classify(status: number): ErrorClass {
  * Every call ends in exactly one CallOutcome and exactly one audit entry, early exits included.
  *
  * Retry (ARG-09): 429, 503 and read timeouts are repeated per the route's `retry` policy.
- * Reconcile (ARG-10) is not here yet: a write that timed out is reported as `unknown`.
+ * Reconcile (ARG-10): after a write timeout the route's GET template says whether it happened;
+ * no template and no provider-side dedupe header means `unknown`.
  */
 export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}) {
   const settings = { ...DEFAULTS, ...options };
@@ -210,25 +212,57 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     const retry = route.policy.retry;
     const maxAttempts = retry?.maxAttempts ?? 1;
     const random = deps.random ?? Math.random;
+    const dedupeHeader = route.policy.idempotency?.header;
+    const sendHeaders =
+      key !== undefined && dedupeHeader !== undefined
+        ? { ...call.headers, [dedupeHeader]: key }
+        : call.headers;
     let attempts = 0;
     let result: UpstreamResult;
+    // set when the reconcile check proved that the write did not happen
+    let provedNotDone = false;
     for (;;) {
       attempts++;
       result = await deps.upstream.send({
         method: call.method,
         url: call.url,
-        headers: call.headers,
+        headers: sendHeaders,
         ...(call.body === undefined ? {} : { body: call.body }),
         timeoutMs: settings.upstreamTimeoutMs,
       });
-      if (
-        !retry ||
-        attempts >= maxAttempts ||
-        (result.kind === "response" && !isFailureStatus(result.status)) ||
-        !isRetryable(call.method, result)
-      ) {
-        break;
+      if (result.kind === "response" && !isFailureStatus(result.status)) break;
+
+      let retryable = isRetryable(call.method, result);
+      if (!retryable && isWrite(call.method) && result.kind !== "response") {
+        // 7. reconcile: the write may have happened. Never repeat it blindly.
+        const template = route.policy.reconcile;
+        if (template) {
+          const checkUrl = buildReconcileUrl(call.url, call.body, template.path);
+          if (checkUrl !== undefined) {
+            const check = await deps.upstream.send({
+              method: "GET",
+              url: checkUrl,
+              headers: withoutBodyHeaders(call.headers),
+              timeoutMs: settings.upstreamTimeoutMs,
+            });
+            const verdict = interpretReconcile(check, template.itemsField);
+            if (verdict.kind === "found") {
+              // It did happen: this is the success, do not repeat it.
+              result = { kind: "response", ...verdict.response };
+              break;
+            }
+            if (verdict.kind === "not_found") {
+              provedNotDone = true;
+              retryable = true;
+            }
+          }
+        } else if (dedupeHeader !== undefined) {
+          // The provider drops a repeat with the same key, so repeating is safe.
+          retryable = true;
+        }
       }
+
+      if (!retry || attempts >= maxAttempts || !retryable) break;
       const delay = retryDelayMs(attempts - 1, retry, result, deps.clock.now(), random);
       if (deps.clock.now() + delay - startedAt > settings.deadlineMs) break;
       await deps.clock.sleep(delay);
@@ -249,9 +283,10 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       if (opened) await emit({ type: "CircuitOpened", key: host });
     }
 
-    // 7. reconcile: a write that may have happened. ARG-10 will check; until then "unknown".
-    // The idempotency key stays held on purpose: releasing it would invite a duplicate.
-    if (isWrite(call.method) && result.kind !== "response") {
+    // Still unknown: the write may have happened and nothing could tell (no reconcile template,
+    // or the check failed). The idempotency key stays held on purpose: releasing it would
+    // invite a duplicate.
+    if (isWrite(call.method) && result.kind !== "response" && !provedNotDone) {
       await emit({
         type: "HttpCallFailed",
         taskId: call.taskId,
@@ -310,4 +345,13 @@ function toResponse(result: {
   body: string;
 }): HttpResponse {
   return { status: result.status, headers: result.headers, body: result.body };
+}
+
+/** The check is a GET: it must not carry the body's headers. */
+function withoutBodyHeaders(headers: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name]) => !["content-type", "content-length"].includes(name.toLowerCase()),
+    ),
+  );
 }
