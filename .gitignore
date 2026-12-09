@@ -9,3 +9,4 @@ coverage/
 .DS_Store
 cdk.out/
 packages/control-plane/src/generated/
+audit/

@@ -1,0 +1,25 @@
+{
+  "name": "@arg/gateway-mcp",
+  "version": "0.0.0",
+  "private": true,
+  "description": "MCP server (stdio) with the generic http_request tool. Every call goes through the core pipeline.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@arg/core": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15"
+  }
+}
