@@ -219,3 +219,21 @@ describe("pipeline: failures at the provider", () => {
     expect(await handle(get())).toMatchObject({ errorClass: "permanent" });
   });
 });
+
+describe("host allowlist", () => {
+  const get = (url: string): HttpCall => ({ method: "GET", url, headers: {}, taskId: "t1" });
+
+  it("denies a host that is not listed, even when a route matches it, and never calls it", async () => {
+    const { handle, upstream, audit } = setup({}, { allowedHosts: ["other.example.com"] });
+    const out = await handle(get("https://cal.example.com/events"));
+    expect(out).toMatchObject({ kind: "denied", reason: "host_not_allowed" });
+    expect(upstream.requests).toHaveLength(0);
+    expect(audit.entries).toHaveLength(1);
+  });
+
+  it("lets a listed host through (the check ignores case)", async () => {
+    const { handle } = setup({}, { allowedHosts: ["CAL.example.com"] });
+    const out = await handle(get("https://cal.example.com/events"));
+    expect(out.kind).not.toBe("denied");
+  });
+});

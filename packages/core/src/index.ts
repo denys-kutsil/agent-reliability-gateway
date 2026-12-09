@@ -15,3 +15,11 @@ export {
   type RetryPolicy,
 } from "./retry.js";
 export { buildReconcileUrl, interpretReconcile, type ReconcileVerdict } from "./reconcile.js";
+export {
+  ConfigError,
+  gatewayConfigSchema,
+  parseGatewayConfig,
+  pipelineOptionsOf,
+  routesOf,
+  type GatewayConfig,
+} from "./config.js";

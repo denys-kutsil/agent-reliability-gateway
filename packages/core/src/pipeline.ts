@@ -45,6 +45,8 @@ export interface PipelineDeps {
 export interface PipelineOptions {
   /** Off (default): a call with no matching route is denied. On: it passes through, audit only. */
   allowUnknownHosts?: boolean;
+  /** When set, a call to any other host is denied before routes are looked at. */
+  allowedHosts?: readonly string[];
   budget?: BudgetLimits;
   /** How long one attempt may hold an idempotency key before another may take it over. */
   idempotencyLeaseMs?: number;
@@ -59,7 +61,7 @@ const DEFAULTS = {
   idempotencyLeaseMs: 30_000,
   upstreamTimeoutMs: 10_000,
   deadlineMs: 30_000,
-} satisfies Required<PipelineOptions>;
+} satisfies Omit<Required<PipelineOptions>, "allowedHosts">;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
@@ -127,6 +129,17 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     const parsed = parseUrl(call.url);
     if (!parsed) {
       return deny("route", "invalid_arguments", `Not a valid absolute URL: ${call.url}`);
+    }
+    if (
+      settings.allowedHosts &&
+      !settings.allowedHosts.some((allowed) => allowed.toLowerCase() === parsed.host)
+    ) {
+      return deny(
+        "route",
+        "host_not_allowed",
+        `Host ${parsed.host} is not on the allowlist.`,
+        "Ask the operator to add the host to allowedHosts.",
+      );
     }
     const route = await deps.routes.find(call);
     if (route) ctx.route = route;
