@@ -34,6 +34,7 @@ Stack: pnpm workspaces monorepo, TypeScript strict, Node 22, Vitest. Before fini
 must be green:
 
 ```
+# eslint + prettier + import boundaries (pnpm deps:check, dependency-cruiser)
 pnpm lint
 pnpm typecheck
 pnpm test
@@ -130,8 +131,12 @@ Ports and adapters.
   to support a new API.
 - API keys exist only in the gateway, as references to env or SSM, never as values in config or the
   database. The agent has no keys, so it cannot bypass the gateway.
-- CI enforces import boundaries (dependency-cruiser): `core` and `gateway-mcp` must not import
-  `providers-mock` or `rag`.
+- CI enforces import boundaries: `core` and `gateway-mcp` must not import `providers-mock` or `rag`
+  (dependency-cruiser, `.dependency-cruiser.cjs`, part of `pnpm lint`), and `core` must not import
+  infrastructure (the AWS SDK, Nest, Prisma, ...). Dependency-cruiser does not see `@aws-sdk/*`
+  imports, so that part is `no-restricted-imports` in `eslint.config.js`.
+- `reliability.yaml` is parsed and checked in `packages/core/src/config.ts` (text in, config out;
+  reading the file belongs to whoever starts the gateway). `reliability.example.yaml` documents it.
 
 ### Call pipeline
 

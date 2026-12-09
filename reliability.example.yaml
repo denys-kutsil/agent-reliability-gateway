@@ -1,0 +1,31 @@
+# Example of reliability.yaml: how the gateway treats calls to each API.
+# Copy to reliability.yaml and edit. Secrets are never written here, only references.
+
+# A call no route matches: "deny" (default) or "audit-only" (let it through, only record it).
+default: deny
+
+# Optional. When present, calls to any other host are denied, whatever the routes say.
+allowedHosts:
+  - calendar.example.com
+  - mail.example.com
+
+routes:
+  # The provider can search by our own reference, so after a lost answer the gateway asks it
+  # instead of repeating the write.
+  - id: calendar-create
+    match: { host: calendar.example.com, method: POST, path: /events }
+    auth: { header: Authorization, secretRef: "env:CALENDAR_TOKEN" }
+    policy:
+      idempotency: { keyFrom: [clientRef] }
+      retry: { maxAttempts: 3, baseDelayMs: 200, capDelayMs: 5000 }
+      reconcile: { path: "/events?clientRef={body.clientRef}", itemsField: items }
+
+  # The provider drops a repeat with the same Idempotency-Key, so repeating a write is safe.
+  - id: mail-send
+    match: { host: mail.example.com, path: /messages }
+    auth: { header: X-Api-Key, secretRef: "ssm:/arg/mail-key" }
+    policy:
+      idempotency: { header: Idempotency-Key }
+      retry: { maxAttempts: 3, baseDelayMs: 200, capDelayMs: 5000 }
+      rateLimit: { capacity: 10, refillPerSecond: 2 }
+      circuitBreaker: { failureThreshold: 5, windowMs: 60000, cooldownMs: 30000 }
