@@ -1,0 +1,31 @@
+import { resolve } from "node:path";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { loadConfig } from "./config.js";
+import { FetchUpstream } from "./fetch-upstream.js";
+import { FileAuditSink } from "./file-audit-sink.js";
+import { buildHandler } from "./gateway.js";
+import { missingSecrets } from "./secrets.js";
+import { createGatewayServer } from "./server.js";
+
+// stdout belongs to the MCP protocol: every message for a human goes to stderr.
+// pnpm runs scripts inside the package directory; INIT_CWD is where the user ran the command.
+const base = process.env["INIT_CWD"] ?? process.cwd();
+const configPath = process.env["ARG_CONFIG"] ?? resolve(base, "reliability.yaml");
+const auditPath = process.env["ARG_AUDIT_FILE"] ?? resolve(base, "audit/audit.jsonl");
+
+const config = await loadConfig(configPath);
+const problems = missingSecrets(config.routes, process.env);
+if (problems.length > 0) {
+  console.error(`Cannot start:\n  ${problems.join("\n  ")}`);
+  process.exit(1);
+}
+
+const handle = buildHandler({
+  config,
+  upstream: new FetchUpstream(),
+  audit: new FileAuditSink(auditPath),
+  env: process.env,
+});
+const server = createGatewayServer({ handle, defaultTaskId: "default" });
+await server.connect(new StdioServerTransport());
+console.error(`gateway-mcp ready: ${config.routes.length} route(s), audit -> ${auditPath}`);
