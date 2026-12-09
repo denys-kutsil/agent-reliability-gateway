@@ -6,7 +6,8 @@ import {
   type EntityKind,
   type FaultProfileName,
 } from "@arg/providers-mock";
-import { createHttpClient } from "./http-client.js";
+import { createGatewayClient, type CountingUpstream } from "./gateway-client.js";
+import { createHttpClient, type HttpClient } from "./http-client.js";
 import { duplicatesOf, type TaskRecord } from "./metrics.js";
 import { runNaiveTask } from "./naive-agent.js";
 
@@ -30,6 +31,9 @@ export const DEFAULT_RUN: Omit<RunOptions, "profile"> = {
   hangMs: 1000,
 };
 
+export type RunConfig = "A" | "B" | "C";
+const STEPS = ["calendar", "email", "crm"] as const;
+
 const KINDS: [keyof TaskRecord["created"], EntityKind][] = [
   ["calendar", "calendar_event"],
   ["email", "email_message"],
@@ -39,8 +43,15 @@ const KINDS: [keyof TaskRecord["created"], EntityKind][] = [
 /** Task ids do not depend on the profile or config, so every run sees the same fault draws. */
 export const taskIdFor = (index: number) => `task-${String(index + 1).padStart(4, "0")}`;
 
-/** Config A: starts the mock providers in this process, runs the tasks, counts from their state. */
-export async function runConfigA(options: RunOptions): Promise<TaskRecord[]> {
+/** Config A: no gateway. */
+export const runConfigA = (options: RunOptions): Promise<TaskRecord[]> => runConfig("A", options);
+
+/**
+ * Starts the mock providers in this process, runs the tasks and counts from their state.
+ * A: the agent calls the providers directly. B and C: the same naive agent, but every request goes
+ * through the gateway pipeline (B retries only, C retries + idempotency + reconcile).
+ */
+export async function runConfig(config: RunConfig, options: RunOptions): Promise<TaskRecord[]> {
   if (options.hangMs <= options.timeoutMs) {
     throw new Error("hangMs must be longer than timeoutMs, or no request would ever time out");
   }
@@ -50,7 +61,14 @@ export async function runConfigA(options: RunOptions): Promise<TaskRecord[]> {
     hangMs: options.hangMs,
   });
   const { server, port, close } = await startMockServer(app, { port: 0 });
-  const client = createHttpClient(`http://127.0.0.1:${String(port)}`, options.timeoutMs);
+  const baseUrl = `http://127.0.0.1:${String(port)}`;
+  let client: HttpClient;
+  let upstream: CountingUpstream | undefined;
+  if (config === "A") {
+    client = createHttpClient(baseUrl, options.timeoutMs);
+  } else {
+    ({ client, upstream } = createGatewayClient(config, baseUrl, options.timeoutMs));
+  }
 
   try {
     const outcomes = new Array<Awaited<ReturnType<typeof runNaiveTask>>>(options.tasks);
@@ -71,12 +89,21 @@ export async function runConfigA(options: RunOptions): Promise<TaskRecord[]> {
       for (const [name, kind] of KINDS) {
         created[name] = (await store.findByClientRef(kind, outcome.taskId)).length;
       }
+      // With a gateway, "calls" is the traffic the provider really received (repeats by the agent
+      // and by the gateway, reconcile checks), so it compares with A, where the agent is the caller.
+      const calls =
+        upstream === undefined
+          ? outcome.calls
+          : STEPS.reduce(
+              (n, step) => n + (upstream.requests.get(`${outcome.taskId}-${step}`) ?? 0),
+              0,
+            );
       records.push({
-        config: "A",
+        config,
         profile: options.profile,
         taskId: outcome.taskId,
         success: outcome.success,
-        calls: outcome.calls,
+        calls,
         durationMs: Math.round(outcome.durationMs),
         ...(outcome.failedStep === undefined ? {} : { failedStep: outcome.failedStep }),
         created,

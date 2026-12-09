@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { summarize } from "./metrics.js";
+import { DEFAULT_RUN, runConfig } from "./runner.js";
+
+// Short hang so simulated timeouts do not slow the suite down.
+const fast = { ...DEFAULT_RUN, tasks: 60, timeoutMs: 100, hangMs: 300 };
+
+describe("runner, configs B and C (through the gateway)", () => {
+  for (const config of ["B", "C"] as const) {
+    it(`${config}: one record per provider, 3 provider requests per task when nothing fails`, async () => {
+      const records = await runConfig(config, { ...fast, tasks: 20, profile: "none" });
+      for (const r of records) {
+        expect(r).toMatchObject({
+          config,
+          success: true,
+          calls: 3,
+          duplicates: 0,
+          created: { calendar: 1, email: 1, crm: 1 },
+        });
+      }
+    });
+  }
+
+  it("C creates no duplicate in Calendar and Email, even when answers are lost", async () => {
+    const records = await runConfig("C", { ...fast, tasks: 150, profile: "high" });
+    const s = summarize("high", records);
+    expect(s.duplicatesByProvider.calendar).toBe(0);
+    expect(s.duplicatesByProvider.email).toBe(0);
+    expect(s.duplicatesByProvider.crm).toBe(0);
+  }, 60_000);
+
+  it("B (no idempotency) can still duplicate when the agent repeats a lost write", async () => {
+    const records = await runConfig("B", { ...fast, tasks: 150, profile: "high" });
+    expect(summarize("high", records).totalDuplicates).toBeGreaterThan(0);
+  }, 60_000);
+});

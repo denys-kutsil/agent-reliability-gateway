@@ -20,7 +20,9 @@
     "destroy:aws": "pnpm --filter @arg/infra run destroy",
     "mock": "pnpm --filter @arg/providers-mock run start",
     "control-plane": "pnpm --filter @arg/control-plane run start",
-    "experiment:a": "pnpm --filter @arg/agent run start",
+    "experiment:a": "pnpm --filter @arg/agent run start --config=A",
+    "experiment:b": "pnpm --filter @arg/agent run start --config=B",
+    "experiment:c": "pnpm --filter @arg/agent run start --config=C",
     "smoke:aws": "bash scripts/smoke-aws.sh"
   },
   "devDependencies": {

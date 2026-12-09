@@ -9,11 +9,11 @@ The repository is in Stage 1: monorepo scaffold, CI, local mode, AWS account set
 empty-then-growing CDK stack, and the three mock providers (`packages/providers-mock`, local server
 and Lambda with a Function URL) exist; `packages/core` is still a placeholder and the gateway itself
 is not written yet. Fault injection (ARG-04) is written in
-`packages/providers-mock/src/faults/faults.ts`. Run A (ARG-05) is in `packages/agent`; its results
-and hypothesis are in `experiments/README.md`. The NestJS control-plane skeleton (ARG-48) is in
-`packages/control-plane` (Prisma, Terminus `/health`). Next: Stage 2, the gateway core. Everything
-below describes the intended design from the project plan. Work is tracked as numbered issues
-(ARG-nn) in Linear (workspace "Agent Reliability Gateway",
+`packages/providers-mock/src/faults/faults.ts`. Runs A, B and C (ARG-05, ARG-11) are in
+`packages/agent`; their hypotheses and results are in `experiments/README.md`. The NestJS
+control-plane skeleton (ARG-48) is in `packages/control-plane` (Prisma, Terminus `/health`). Next:
+Stage 2, the gateway core. Everything below describes the intended design from the project plan.
+Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
 https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
 criteria. Read the issue before implementing anything.
 
@@ -83,12 +83,16 @@ Fault injection is seeded by the `x-request-id` header plus optional `x-attempt`
 draw a different outcome); a request can override the profile with `x-fault-profile`. `outage`
 starts at the first request and lasts 2 minutes.
 
-Experiment run A (no gateway, naive retries; starts the mock providers in-process, no Docker):
+Experiment runs A (no gateway, naive retries), B (retries only) and C (retries + idempotency +
+reconcile); they start the mock providers in-process, no Docker. B and C send the same agent's
+requests through the core pipeline:
 
 ```
-# 200 tasks x profiles low,high -> experiments/A/*.jsonl
+# 200 tasks x profiles low,high -> experiments/{A,B,C}/*.jsonl
 pnpm experiment:a
-pnpm --filter @arg/agent run start --tasks=50 --profiles=high   # smaller or custom run
+pnpm experiment:b
+pnpm experiment:c
+pnpm --filter @arg/agent run start --config=C --tasks=50 --profiles=high   # smaller run
 # tests of one package; add a file name to run one test file
 pnpm --filter @arg/agent test
 ```
