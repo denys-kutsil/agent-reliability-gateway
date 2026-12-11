@@ -6,6 +6,7 @@ import {
   type EntityKind,
   type FaultProfileName,
 } from "@arg/providers-mock";
+import type { RouteMetrics } from "@arg/core";
 import { createGatewayClient, type CountingUpstream } from "./gateway-client.js";
 import { createHttpClient, type HttpClient } from "./http-client.js";
 import { duplicatesOf, type TaskRecord } from "./metrics.js";
@@ -21,6 +22,8 @@ export interface RunOptions {
   timeoutMs: number;
   /** How long the provider hangs on a simulated timeout. Must be longer than `timeoutMs`. */
   hangMs: number;
+  /** B and C only: when given, the gateway counts every call per route here. */
+  metrics?: RouteMetrics;
 }
 
 export const DEFAULT_RUN: Omit<RunOptions, "profile"> = {
@@ -67,7 +70,12 @@ export async function runConfig(config: RunConfig, options: RunOptions): Promise
   if (config === "A") {
     client = createHttpClient(baseUrl, options.timeoutMs);
   } else {
-    ({ client, upstream } = createGatewayClient(config, baseUrl, options.timeoutMs));
+    ({ client, upstream } = createGatewayClient(
+      config,
+      baseUrl,
+      options.timeoutMs,
+      options.metrics,
+    ));
   }
 
   try {

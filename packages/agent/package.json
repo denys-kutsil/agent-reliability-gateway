@@ -10,7 +10,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "start": "tsx src/main.ts"
+    "start": "tsx src/main.ts",
+    "demo": "tsx src/demo.ts"
   },
   "dependencies": {
     "@arg/core": "workspace:*",
