@@ -31,6 +31,8 @@ export interface ServerDeps {
   }) => Promise<CallOutcome>;
   /** Used when the client sends no taskId in _meta. */
   defaultTaskId: string;
+  /** When given, the server also offers the read-only resource `gateway://status`. */
+  status?: () => unknown;
 }
 
 /** What the agent reads: the provider's answer, or a plain explanation with a hint what to do. */
@@ -116,5 +118,24 @@ export function createGatewayServer(deps: ServerDeps): McpServer {
       return outcomeToResult(outcome);
     },
   );
+  const status = deps.status;
+  if (status) {
+    // A resource is data to read, not an action: no side effects, safe to read any time.
+    server.registerResource(
+      "status",
+      "gateway://status",
+      {
+        title: "Gateway status",
+        description:
+          "Route rules and per-route counters: successes, duplicates, failures, denials, p95 latency.",
+        mimeType: "application/json",
+      },
+      (uri) => ({
+        contents: [
+          { uri: uri.href, mimeType: "application/json", text: JSON.stringify(status(), null, 2) },
+        ],
+      }),
+    );
+  }
   return server;
 }

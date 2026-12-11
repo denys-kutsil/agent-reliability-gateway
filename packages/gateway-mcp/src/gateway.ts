@@ -8,6 +8,7 @@ import {
   InMemoryRouteTable,
   type AuditSink,
   type Clock,
+  type RouteMetrics,
   type Upstream,
 } from "@arg/core";
 import type { GatewayConfig } from "./config.js";
@@ -25,8 +26,11 @@ export function buildHandler(args: {
   audit: AuditSink;
   env: Record<string, string | undefined>;
   clock?: Clock;
+  /** When given, every call (early exits too) is counted per route. */
+  metrics?: RouteMetrics;
 }) {
   const clock = args.clock ?? systemClock;
+  const audit = args.metrics ? args.metrics.sink(args.audit) : args.audit;
   const routes = new InMemoryRouteTable(args.config.routes);
   return createPipeline(
     {
@@ -37,7 +41,7 @@ export function buildHandler(args: {
       rateLimits: new InMemoryRateLimitStore(clock),
       circuits: new InMemoryCircuitStore(clock),
       budgets: new InMemoryBudgetStore(),
-      audit: args.audit,
+      audit,
       events: new InMemoryEventBus(),
     },
     args.config.options,
