@@ -53,6 +53,11 @@ export interface PipelineOptions {
   upstreamTimeoutMs?: number;
   /** All attempts and waits of one call must fit in this time; no retry starts after it. */
   deadlineMs?: number;
+  /**
+   * An empty rate-limit bucket: wait up to this long for the next token, then give up with
+   * "rate limited, retry in X". 0 means never wait. The wait also stays inside `deadlineMs`.
+   */
+  rateLimitMaxWaitMs?: number;
 }
 
 const DEFAULTS = {
@@ -61,6 +66,7 @@ const DEFAULTS = {
   idempotencyLeaseMs: 30_000,
   upstreamTimeoutMs: 10_000,
   deadlineMs: 30_000,
+  rateLimitMaxWaitMs: 5_000,
 } satisfies Omit<Required<PipelineOptions>, "allowedHosts">;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
@@ -209,7 +215,18 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     // 5. rate limit (per route)
     const limit = route.policy.rateLimit;
     if (limit) {
-      const decision = await deps.rateLimits.tryConsume(route.id, limit);
+      let decision = await deps.rateLimits.tryConsume(route.id, limit);
+      let waited = 0;
+      // Waiting is cheaper for the agent than a refusal, as long as the token is close.
+      while (
+        !decision.allowed &&
+        waited + decision.retryAfterMs <= settings.rateLimitMaxWaitMs &&
+        deps.clock.now() + decision.retryAfterMs - startedAt <= settings.deadlineMs
+      ) {
+        waited += decision.retryAfterMs;
+        await deps.clock.sleep(decision.retryAfterMs);
+        decision = await deps.rateLimits.tryConsume(route.id, limit);
+      }
       if (!decision.allowed) {
         await release();
         return deny(

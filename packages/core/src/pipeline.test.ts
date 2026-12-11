@@ -165,9 +165,10 @@ describe("pipeline: early exits are denied, audited and never reach the provider
   });
 
   it("step 5: rate limit denies and the key is freed for later", async () => {
-    const { handle, upstream, audit, clock } = setup({
-      rateLimit: { capacity: 1, refillPerSecond: 1 },
-    });
+    const { handle, upstream, audit, clock } = setup(
+      { rateLimit: { capacity: 1, refillPerSecond: 1 } },
+      { rateLimitMaxWaitMs: 0 },
+    );
     await handle(get());
     const denied = await handle(post());
     expect(denied).toMatchObject({ kind: "denied", reason: "rate_limited" });
@@ -175,6 +176,47 @@ describe("pipeline: early exits are denied, audited and never reach the provider
     expect(upstream.requests).toHaveLength(1);
     await clock.advance(1000); // one token is back, and the denied write's key was freed
     expect(await handle(post())).toMatchObject({ kind: "response", replayed: false });
+  });
+
+  it("step 5: waits for the next token when it is close, then makes the call", async () => {
+    const { handle, upstream, audit, clock } = setup({
+      rateLimit: { capacity: 1, refillPerSecond: 1 },
+    });
+    await handle(get());
+    const waiting = handle(post());
+    await clock.advance(0);
+    expect(clock.pendingSleeps).toBe(1);
+    expect(upstream.requests).toHaveLength(1);
+    await clock.advance(1000); // the token is back
+    expect(await waiting).toMatchObject({ kind: "response", replayed: false });
+    expect(upstream.requests).toHaveLength(2);
+    expect(audit.entries[1]).toMatchObject({ endedAt: "complete", latencyMs: 1000 });
+  });
+
+  it("step 5: does not wait longer than the limit, and says when to come back", async () => {
+    const { handle, upstream, clock } = setup(
+      { rateLimit: { capacity: 1, refillPerSecond: 0.1 } }, // next token in 10 s
+      { rateLimitMaxWaitMs: 5000 },
+    );
+    await handle(get());
+    const denied = await handle(post());
+    expect(denied).toMatchObject({
+      kind: "denied",
+      reason: "rate_limited",
+      hint: "Try again in 10s.",
+    });
+    expect(clock.pendingSleeps).toBe(0);
+    expect(upstream.requests).toHaveLength(1);
+  });
+
+  it("step 5: never waits past the call's deadline", async () => {
+    const { handle, clock } = setup(
+      { rateLimit: { capacity: 1, refillPerSecond: 1 } },
+      { deadlineMs: 500 },
+    );
+    await handle(get());
+    expect(await handle(post())).toMatchObject({ kind: "denied", reason: "rate_limited" });
+    expect(clock.pendingSleeps).toBe(0);
   });
 });
 
