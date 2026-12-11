@@ -11,7 +11,7 @@ import type {
   RateLimitStore,
   RouteTable,
   Upstream,
-} from "./ports.js";
+} from "../ports.js";
 import {
   isWrite,
   type CallOutcome,
@@ -22,11 +22,11 @@ import {
   type PipelineStep,
   type Route,
   type UpstreamResult,
-} from "./types.js";
+} from "../types.js";
 import { idempotencyKey } from "./idempotency-key.js";
 import { buildReconcileUrl, interpretReconcile } from "./reconcile.js";
 import { isRetryable, retryDelayMs } from "./retry.js";
-import { parseUrl } from "./url.js";
+import { parseUrl } from "../util/url.js";
 
 export interface PipelineDeps {
   clock: Clock;
@@ -170,6 +170,18 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
         const response = toResponse(result);
         return finish("complete", { kind: "response", replayed: false, ...response }, 1);
       }
+      // No rule means no way to check what happened. A write that got no answer may have been
+      // done, so the agent must not be told to repeat it.
+      if (isWrite(call.method)) {
+        return finish(
+          "upstream",
+          {
+            kind: "unknown",
+            message: `The write may or may not have happened (${describeFailure(result)}).`,
+          },
+          1,
+        );
+      }
       return finish(
         "upstream",
         { kind: "failed", errorClass: "retryable", message: describeFailure(result) },
@@ -306,11 +318,14 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       return completeWith(response, attempts);
     }
 
-    // The provider is unhealthy: count it for the circuit breaker.
+    // The provider is unhealthy: count it for the circuit breaker. An answer below 500 (a 4xx,
+    // a 429) means it is alive; that must also end a probe, or the circuit stays half open.
     const countsAsFailure = result.kind !== "response" || result.status >= 500;
     if (breaker && countsAsFailure) {
       const { opened } = await deps.circuits.recordFailure(host, breaker);
       if (opened) await emit({ type: "CircuitOpened", key: host });
+    } else if (breaker) {
+      await deps.circuits.recordSuccess(host);
     }
 
     // Still unknown: the write may have happened and nothing could tell (no reconcile template,

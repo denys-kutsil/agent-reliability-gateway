@@ -1,14 +1,6 @@
-import type { UpstreamResult } from "./types.js";
-
-/** Reads `a.b` from parsed JSON. */
-function pick(value: unknown, path: string): unknown {
-  let current: unknown = value;
-  for (const part of path.split(".")) {
-    if (current === null || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
-}
+import { pick } from "../util/json-path.js";
+import { parseUrl } from "../util/url.js";
+import type { UpstreamResult } from "../types.js";
 
 /**
  * Builds the URL of the "did it happen?" check from the route's template, e.g.
@@ -21,8 +13,8 @@ export function buildReconcileUrl(
   body: string | undefined,
   template: string,
 ): string | undefined {
-  const origin = /^(https?:\/\/[^/?#]+)/i.exec(callUrl)?.[1];
-  if (origin === undefined) return undefined;
+  if (parseUrl(callUrl) === undefined) return undefined;
+  const { origin } = new URL(callUrl);
 
   let parsed: unknown;
   if (template.includes("{body.")) {

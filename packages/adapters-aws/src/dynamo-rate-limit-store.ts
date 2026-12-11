@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";
 import { GetCommand, PutCommand, type DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 import type { Clock, RateLimitConfig, RateLimitDecision, RateLimitStore } from "@arg/core";
@@ -41,7 +42,7 @@ export class DynamoRateLimitStore implements RateLimitStore {
     this.#clock = clock;
     this.#random = options.random ?? Math.random;
     // Real time on purpose: with a FakeClock a sleep would wait for a test to advance it.
-    this.#pause = options.pause ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
+    this.#pause = options.pause ?? ((ms) => sleep(ms));
   }
 
   async tryConsume(routeId: string, limit: RateLimitConfig): Promise<RateLimitDecision> {

@@ -1,35 +1,11 @@
-import { sha256Hex } from "./sha256.js";
-import type { HttpCall, Route } from "./types.js";
+import { parseJson, pick } from "../util/json-path.js";
+import { createHash } from "node:crypto";
+import stringify from "safe-stable-stringify";
+import type { HttpCall, Route } from "../types.js";
 
 /** JSON with object keys sorted at every level, so `{a,b}` and `{b,a}` are the same body. */
 export function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`);
-    return `{${entries.join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "null";
-}
-
-function parseJson(text: string): { ok: true; value: unknown } | { ok: false } {
-  try {
-    return { ok: true, value: JSON.parse(text) as unknown };
-  } catch {
-    return { ok: false };
-  }
-}
-
-/** Reads `a.b.c` from a parsed body; undefined if any step is missing. */
-function pick(value: unknown, path: string): unknown {
-  let current: unknown = value;
-  for (const part of path.split(".")) {
-    if (current === null || typeof current !== "object") return undefined;
-    current = (current as Record<string, unknown>)[part];
-  }
-  return current;
+  return stringify(value) ?? "null";
 }
 
 function canonicalBody(body: string | undefined): string {
@@ -64,5 +40,6 @@ export function idempotencyKey(call: HttpCall, route?: Route): string {
 
   body ??= canonicalBody(call.body);
   // JSON.stringify of the parts: a separator inside a URL or body cannot blur the boundaries.
-  return sha256Hex(JSON.stringify([call.taskId, call.method, call.url, body]));
+  const parts = JSON.stringify([call.taskId, call.method, call.url, body]);
+  return createHash("sha256").update(parts).digest("hex");
 }

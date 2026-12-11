@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parseConfig } from "./config.js";
 
 const yaml = `
-allowUnknownHosts: false
+default: deny
 budget: { maxCalls: 20, maxCostUsd: 0.5 }
 routes:
   - id: calendar
@@ -24,13 +24,25 @@ describe("parseConfig", () => {
     });
   });
 
+  it("reads the allowlist and audit-only, which the example file documents", () => {
+    const config = parseConfig("default: audit-only\nallowedHosts: [only.example.com]");
+    expect(config.options).toEqual({
+      allowUnknownHosts: true,
+      allowedHosts: ["only.example.com"],
+    });
+  });
+
+  it("rejects a setting it does not know instead of ignoring it", () => {
+    expect(() => parseConfig("allowUnknownHosts: true")).toThrow(/allowUnknownHosts/);
+  });
+
   it("an empty file means no rules and deny by default", () => {
     expect(parseConfig("")).toEqual({ routes: [], options: { allowUnknownHosts: false } });
   });
 
   it("names the bad field", () => {
     expect(() => parseConfig("routes:\n  - id: x\n    match: { host: a.com, path: nope }")).toThrow(
-      /routes\.0\.match\.path/,
+      /routes\[0\]\.match\.path/,
     );
   });
 

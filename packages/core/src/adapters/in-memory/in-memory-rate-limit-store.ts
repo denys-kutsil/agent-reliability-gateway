@@ -1,5 +1,5 @@
-import type { Clock, RateLimitDecision, RateLimitStore } from "../ports.js";
-import type { RateLimitConfig } from "../types.js";
+import type { Clock, RateLimitDecision, RateLimitStore } from "../../ports.js";
+import type { RateLimitConfig } from "../../types.js";
 
 /** Token bucket: starts full, refills continuously, never holds more than `capacity`. */
 export class InMemoryRateLimitStore implements RateLimitStore {

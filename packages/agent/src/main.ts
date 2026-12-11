@@ -1,23 +1,26 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { parseProfile } from "@arg/providers-mock";
 import { summarize } from "./metrics.js";
 import { DEFAULT_RUN, runConfig, type RunConfig } from "./runner.js";
 
 // Usage: tsx src/main.ts [--config=A|B|C] [--tasks=200] [--profiles=low,high] [--out=<dir>]
-const args = new Map(
-  process.argv.slice(2).map((a) => {
-    const [k = "", v = ""] = a.replace(/^--/, "").split("=");
-    return [k, v] as const;
-  }),
-);
-const config = (args.get("config") ?? "A").toUpperCase();
+const { values: args } = parseArgs({
+  options: {
+    config: { type: "string" },
+    tasks: { type: "string" },
+    profiles: { type: "string" },
+    out: { type: "string" },
+  },
+});
+const config = (args.config ?? "A").toUpperCase();
 if (config !== "A" && config !== "B" && config !== "C")
   throw new Error(`unknown config: ${config}`);
-const tasks = Number(args.get("tasks") ?? DEFAULT_RUN.tasks);
-const profiles = (args.get("profiles") ?? "low,high").split(",");
+const tasks = Number(args.tasks ?? DEFAULT_RUN.tasks);
+const profiles = (args.profiles ?? "low,high").split(",");
 const outDir =
-  args.get("out") ?? fileURLToPath(new URL(`../../../experiments/${config}`, import.meta.url));
+  args.out ?? fileURLToPath(new URL(`../../../experiments/${config}`, import.meta.url));
 
 await mkdir(outDir, { recursive: true });
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { HttpCall, Route } from "../types.js";
+import type { HttpCall, Route } from "../../types.js";
 import { InMemoryRouteTable } from "./in-memory-route-table.js";
 
 const calendarWrite: Route = {
@@ -50,5 +50,27 @@ describe("InMemoryRouteTable", () => {
       calendarWrite,
     );
     expect(await table.find(call("POST", "not a url"))).toBeUndefined();
+  });
+
+  it("the most specific rule wins, whatever the order in the file", async () => {
+    const any = { id: "any", match: { host: "a.com", path: "/*" }, policy: {} };
+    const events = { id: "events", match: { host: "a.com", path: "/events/*" }, policy: {} };
+    const exact = { id: "exact", match: { host: "a.com", path: "/events/new" }, policy: {} };
+    const post = {
+      id: "post",
+      match: { host: "a.com", method: "POST", path: "/events/*" },
+      policy: {},
+    } as const;
+    const call = (method: "GET" | "POST", path: string) => ({
+      method,
+      url: `https://a.com${path}`,
+      headers: {},
+      taskId: "t",
+    });
+    const table = new InMemoryRouteTable([any, events, exact, post]);
+    expect((await table.find(call("GET", "/other")))?.id).toBe("any");
+    expect((await table.find(call("GET", "/events/1")))?.id).toBe("events");
+    expect((await table.find(call("GET", "/events/new")))?.id).toBe("exact");
+    expect((await table.find(call("POST", "/events/1")))?.id).toBe("post");
   });
 });

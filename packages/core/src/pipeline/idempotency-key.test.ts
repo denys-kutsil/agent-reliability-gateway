@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalJson, idempotencyKey } from "./idempotency-key.js";
-import type { HttpCall, Route } from "./types.js";
+import type { HttpCall, Route } from "../types.js";
 
 const call = (body?: string, over: Partial<HttpCall> = {}): HttpCall => ({
   method: "POST",

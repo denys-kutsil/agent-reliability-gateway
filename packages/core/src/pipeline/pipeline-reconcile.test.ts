@@ -9,7 +9,7 @@ import {
   InMemoryIdempotencyStore,
   InMemoryRateLimitStore,
   InMemoryRouteTable,
-} from "./adapters/index.js";
+} from "../adapters/index.js";
 import { createPipeline } from "./pipeline.js";
 import type {
   CallOutcome,
@@ -17,7 +17,7 @@ import type {
   RoutePolicy,
   UpstreamRequest,
   UpstreamResult,
-} from "./types.js";
+} from "../types.js";
 
 class RecordingClock extends FakeClock {
   readonly sleeps: number[] = [];

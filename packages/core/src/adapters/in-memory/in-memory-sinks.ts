@@ -1,4 +1,4 @@
-import type { AuditEntry, AuditSink, EventBus, GatewayEvent } from "../ports.js";
+import type { AuditEntry, AuditSink, EventBus, GatewayEvent } from "../../ports.js";
 
 /** Keeps every audit line in an array so a test can read it back. */
 export class InMemoryAuditSink implements AuditSink {

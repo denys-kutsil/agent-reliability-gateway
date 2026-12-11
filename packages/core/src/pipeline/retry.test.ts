@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fullJitterDelayMs, isRetryable, parseRetryAfterMs, retryDelayMs } from "./retry.js";
-import type { UpstreamResult } from "./types.js";
+import type { UpstreamResult } from "../types.js";
 
 const policy = { maxAttempts: 5, baseDelayMs: 100, capDelayMs: 1000 };
 const res = (status: number, headers: Record<string, string> = {}): UpstreamResult => ({

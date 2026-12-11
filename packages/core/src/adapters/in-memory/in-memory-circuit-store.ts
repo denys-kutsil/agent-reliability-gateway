@@ -1,5 +1,5 @@
-import type { CircuitDecision, CircuitStore, Clock } from "../ports.js";
-import type { CircuitBreakerConfig } from "../types.js";
+import type { CircuitDecision, CircuitStore, Clock } from "../../ports.js";
+import type { CircuitBreakerConfig } from "../../types.js";
 
 interface State {
   mode: "closed" | "open" | "half_open";

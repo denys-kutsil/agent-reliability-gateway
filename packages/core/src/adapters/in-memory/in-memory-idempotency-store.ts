@@ -1,5 +1,5 @@
-import type { Clock, IdempotencyStart, IdempotencyStore } from "../ports.js";
-import type { HttpResponse } from "../types.js";
+import type { Clock, IdempotencyStart, IdempotencyStore } from "../../ports.js";
+import type { HttpResponse } from "../../types.js";
 
 type Entry =
   { status: "IN_PROGRESS"; leaseUntil: number } | { status: "COMPLETED"; response: HttpResponse };

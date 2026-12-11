@@ -1,4 +1,4 @@
-import type { Clock } from "../ports.js";
+import type { Clock } from "../../ports.js";
 
 /** Lets pending promise callbacks run between steps of `advance`. */
 const flush = async () => {

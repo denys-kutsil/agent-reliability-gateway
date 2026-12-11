@@ -17,4 +17,9 @@ describe("parseUrl", () => {
     expect(parseUrl("ftp://x/y")).toBeUndefined();
     expect(parseUrl("nonsense")).toBeUndefined();
   });
+
+  it("matches the path the request will reach, not how it is spelled", () => {
+    expect(parseUrl("https://a.com/calendar/../admin")?.path).toBe("/admin");
+    expect(parseUrl("https://a.com/calendar/%2e%2e/admin")?.path).toBe("/admin");
+  });
 });

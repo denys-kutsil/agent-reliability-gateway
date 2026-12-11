@@ -1,7 +1,7 @@
 import { parse as parseYaml, YAMLParseError } from "yaml";
 import { z } from "zod";
-import type { PipelineOptions } from "./pipeline.js";
-import type { Route } from "./types.js";
+import type { PipelineOptions } from "./pipeline/pipeline.js";
+import { HTTP_METHODS, type Route } from "./types.js";
 
 /**
  * `reliability.yaml`: how the gateway treats calls to each API. This is the only place a new API
@@ -12,7 +12,6 @@ import type { Route } from "./types.js";
  */
 
 const positiveInt = z.number().int().positive();
-const methods = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 const secretRef = z
   .string()
@@ -24,7 +23,7 @@ const routeSchema = z
     match: z
       .object({
         host: z.string().min(1),
-        method: z.enum(methods).optional(),
+        method: z.enum(HTTP_METHODS).optional(),
         path: z.string().startsWith("/", 'must start with "/"'),
       })
       .strict(),
@@ -73,6 +72,11 @@ export const gatewayConfigSchema = z
     default: z.enum(["audit-only", "deny"]).default("deny"),
     /** When present, calls to any other host are denied, whatever the routes say. */
     allowedHosts: z.array(z.string().min(1)).optional(),
+    /** Per-task limits. Without it the pipeline's own defaults apply. */
+    budget: z
+      .object({ maxCalls: positiveInt, maxCostUsd: z.number().nonnegative() })
+      .strict()
+      .optional(),
     routes: z.array(routeSchema).default([]),
   })
   .strict()
@@ -100,18 +104,6 @@ export class ConfigError extends Error {
   }
 }
 
-/** `routes[0].policy.retry.maxAttempts` style location of a problem. */
-const where = (path: PropertyKey[]): string =>
-  path.reduce<string>(
-    (acc, part) =>
-      typeof part === "number"
-        ? `${acc}[${String(part)}]`
-        : acc
-          ? `${acc}.${String(part)}`
-          : String(part),
-    "",
-  ) || "(top level)";
-
 /**
  * Text of `reliability.yaml` -> checked config. An empty file is valid: no routes, deny by default.
  * Throws ConfigError listing every problem, so a broken file is fixed in one go at startup.
@@ -131,7 +123,9 @@ export function parseGatewayConfig(text: string): GatewayConfig {
   }
   const result = gatewayConfigSchema.safeParse(raw);
   if (!result.success) {
-    throw new ConfigError(result.error.issues.map((i) => `${where(i.path)}: ${i.message}`));
+    throw new ConfigError(
+      result.error.issues.map((i) => `${z.core.toDotPath(i.path) || "(top level)"}: ${i.message}`),
+    );
   }
   return result.data;
 }
@@ -141,10 +135,11 @@ export function routesOf(config: GatewayConfig): Route[] {
   return config.routes.map(({ auth, ...route }) => ({ ...route, ...(auth && { auth }) }));
 }
 
-/** The config's pipeline settings: what to do with unknown hosts, and which hosts are allowed. */
+/** The config's pipeline settings: unknown hosts, the host allowlist and the task budget. */
 export function pipelineOptionsOf(config: GatewayConfig): PipelineOptions {
   return {
     allowUnknownHosts: config.default === "audit-only",
     ...(config.allowedHosts && { allowedHosts: config.allowedHosts }),
+    ...(config.budget && { budget: config.budget }),
   };
 }

@@ -1,7 +1,7 @@
 export * from "./adapters/index.js";
 export * from "./ports.js";
 export * from "./types.js";
-export { parseUrl } from "./url.js";
+export { parseUrl } from "./util/url.js";
 
 export const packageName = "@arg/core" as const;
 export {
@@ -11,17 +11,20 @@ export {
   RouteMetrics,
   type RouteStats,
 } from "./metrics.js";
-export { createPipeline, type PipelineDeps, type PipelineOptions } from "./pipeline.js";
-export { canonicalJson, idempotencyKey } from "./idempotency-key.js";
-export { sha256Hex } from "./sha256.js";
+export { createPipeline, type PipelineDeps, type PipelineOptions } from "./pipeline/pipeline.js";
+export { canonicalJson, idempotencyKey } from "./pipeline/idempotency-key.js";
 export {
   fullJitterDelayMs,
   isRetryable,
   parseRetryAfterMs,
   retryDelayMs,
   type RetryPolicy,
-} from "./retry.js";
-export { buildReconcileUrl, interpretReconcile, type ReconcileVerdict } from "./reconcile.js";
+} from "./pipeline/retry.js";
+export {
+  buildReconcileUrl,
+  interpretReconcile,
+  type ReconcileVerdict,
+} from "./pipeline/reconcile.js";
 export {
   ConfigError,
   gatewayConfigSchema,

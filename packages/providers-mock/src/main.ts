@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util";
 import { defaultDeps } from "./app/deps.js";
 import { createDynamoMockState } from "./state/dynamodb-state.js";
 import { parseProfile } from "./faults/faults.js";
@@ -7,14 +8,11 @@ import { startMockServer } from "./transport/server.js";
 // Local mode entry point.
 // Usage: tsx src/main.ts [--port=8081] [--state=memory|dynamodb] [--faults=none|low|high|outage]
 // A request can override the profile with the `x-fault-profile` header.
-const args = new Map(
-  process.argv.slice(2).map((a) => {
-    const [k = "", v = ""] = a.replace(/^--/, "").split("=");
-    return [k, v] as const;
-  }),
-);
-const port = Number(args.get("port") ?? 8081);
-const state = args.get("state") ?? "memory";
+const { values: args } = parseArgs({
+  options: { port: { type: "string" }, state: { type: "string" }, faults: { type: "string" } },
+});
+const port = Number(args.port ?? 8081);
+const state = args.state ?? "memory";
 
 const store =
   state === "dynamodb"
@@ -27,7 +25,7 @@ const store =
       })
     : undefined;
 
-const profile = parseProfile(args.get("faults") ?? process.env["MOCK_FAULT_PROFILE"]) ?? "none";
+const profile = parseProfile(args.faults ?? process.env["MOCK_FAULT_PROFILE"]) ?? "none";
 
 const { port: bound } = await startMockServer(
   createMockApp(defaultDeps(store && { store }), { profile }),

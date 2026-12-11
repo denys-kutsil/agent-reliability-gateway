@@ -6,6 +6,7 @@ import {
   InMemoryIdempotencyStore,
   InMemoryRateLimitStore,
   InMemoryRouteTable,
+  systemClock,
   type AuditSink,
   type Clock,
   type RouteMetrics,
@@ -13,11 +14,6 @@ import {
 } from "@arg/core";
 import type { GatewayConfig } from "./config.js";
 import { withRouteAuth } from "./auth-upstream.js";
-
-export const systemClock: Clock = {
-  now: () => Date.now(),
-  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-};
 
 /** Local mode: state in memory (DynamoDB adapters plug in the same ports later). */
 export function buildHandler(args: {

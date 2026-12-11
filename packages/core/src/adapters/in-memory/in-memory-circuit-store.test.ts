@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock } from "./fake-clock.js";
+import { FakeClock } from "../testing/fake-clock.js";
 import { InMemoryCircuitStore } from "./in-memory-circuit-store.js";
 
 const config = { failureThreshold: 3, windowMs: 10_000, cooldownMs: 30_000 };

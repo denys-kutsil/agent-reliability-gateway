@@ -9,9 +9,9 @@ import {
   InMemoryIdempotencyStore,
   InMemoryRateLimitStore,
   InMemoryRouteTable,
-} from "./adapters/index.js";
+} from "../adapters/index.js";
 import { createPipeline, type PipelineOptions } from "./pipeline.js";
-import type { CallOutcome, HttpCall, RoutePolicy, UpstreamResult } from "./types.js";
+import type { CallOutcome, HttpCall, RoutePolicy, UpstreamResult } from "../types.js";
 
 /** A FakeClock that remembers how long each `sleep` was asked to wait. */
 class RecordingClock extends FakeClock {
