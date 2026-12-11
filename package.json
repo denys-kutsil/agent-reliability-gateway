@@ -21,6 +21,7 @@
     "mock": "pnpm --filter @arg/providers-mock run start",
     "gateway": "pnpm --filter @arg/gateway-mcp run start",
     "control-plane": "pnpm --filter @arg/control-plane run start",
+    "demo": "pnpm --filter @arg/agent run demo",
     "experiment:a": "pnpm --filter @arg/agent run start --config=A",
     "experiment:b": "pnpm --filter @arg/agent run start --config=B",
     "experiment:c": "pnpm --filter @arg/agent run start --config=C",

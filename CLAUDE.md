@@ -84,6 +84,16 @@ Fault injection is seeded by the `x-request-id` header plus optional `x-attempt`
 draw a different outcome); a request can override the profile with `x-fault-profile`. `outage`
 starts at the first request and lasts 2 minutes.
 
+Demo (no Docker, no AWS, no keys, about 5 seconds): 30 tasks under the `high` profile without the
+gateway (A) and through it (C), a results table and the gateway's per-route metrics. A small
+illustration, not an experiment:
+
+```
+pnpm demo
+# smaller or other profile
+pnpm --filter @arg/agent run demo --tasks=20 --profile=low
+```
+
 Experiment runs A (no gateway, naive retries), B (retries only) and C (retries + idempotency +
 reconcile); they start the mock providers in-process, no Docker. B and C send the same agent's
 requests through the core pipeline:
@@ -111,9 +121,9 @@ pnpm --filter @arg/control-plane exec prisma generate
 The control plane validates its environment at startup (`src/config/env.ts`) and exits with a short
 message naming the bad variable. `DATABASE_URL` is required only when `NODE_ENV=production`.
 
-Planned, not yet present (Stage 1 and later): `pnpm demo` (local run, no AWS account or LLM keys
-needed), `pnpm demo:llm`, `pnpm ingest`, `pnpm eval`. Add exact commands here, including how to run
-a single test, once the tooling exists. LLM evals and retrieval evals are run manually, not in CI.
+Planned, not yet present (Stage 1 and later): `pnpm demo:llm`, `pnpm ingest`, `pnpm eval`. Add exact
+commands here, including how to run a single test, once the tooling exists. LLM evals and retrieval
+evals are run manually, not in CI.
 
 ## Architecture
 

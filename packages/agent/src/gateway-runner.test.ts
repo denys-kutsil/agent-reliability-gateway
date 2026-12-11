@@ -1,3 +1,4 @@
+import { RouteMetrics } from "@arg/core";
 import { describe, expect, it } from "vitest";
 import { summarize } from "./metrics.js";
 import { DEFAULT_RUN, runConfig } from "./runner.js";
@@ -33,4 +34,12 @@ describe("runner, configs B and C (through the gateway)", () => {
     const records = await runConfig("B", { ...fast, tasks: 150, profile: "high" });
     expect(summarize("high", records).totalDuplicates).toBeGreaterThan(0);
   }, 60_000);
+
+  it("counts every gateway call per route when given a RouteMetrics", async () => {
+    const metrics = new RouteMetrics();
+    await runConfig("C", { ...fast, tasks: 10, profile: "none", metrics });
+    const rows = metrics.snapshot();
+    expect(rows.map((r) => r.routeId).sort()).toEqual(["calendar", "crm", "email"]);
+    for (const row of rows) expect(row).toMatchObject({ calls: 10, successes: 10, failures: 0 });
+  });
 });

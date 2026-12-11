@@ -13,6 +13,7 @@ import {
   type IdempotencyStart,
   type IdempotencyStore,
   type Route,
+  type RouteMetrics,
   type Upstream,
   type UpstreamResult,
 } from "@arg/core";
@@ -146,6 +147,7 @@ export function createGatewayClient(
   config: GatewayConfig,
   baseUrl: string,
   timeoutMs: number,
+  metrics?: RouteMetrics,
 ): GatewayClient {
   const upstream = new CountingUpstream(baseUrl);
   const handle = createPipeline(
@@ -157,7 +159,7 @@ export function createGatewayClient(
       rateLimits: new InMemoryRateLimitStore(systemClock),
       circuits: new InMemoryCircuitStore(systemClock),
       budgets: new InMemoryBudgetStore(),
-      audit: new InMemoryAuditSink(),
+      audit: metrics ? metrics.sink(new InMemoryAuditSink()) : new InMemoryAuditSink(),
       events: new InMemoryEventBus(),
     },
     { upstreamTimeoutMs: timeoutMs, budget: { maxCalls: 1000, maxCostUsd: 1000 } },
