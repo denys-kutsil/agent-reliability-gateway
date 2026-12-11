@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { RouteMetrics } from "@arg/core";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig } from "./config.js";
 import { FetchUpstream } from "./fetch-upstream.js";
@@ -6,6 +7,7 @@ import { FileAuditSink } from "./file-audit-sink.js";
 import { buildHandler } from "./gateway.js";
 import { missingSecrets } from "./secrets.js";
 import { createGatewayServer } from "./server.js";
+import { buildStatus } from "./status.js";
 
 // stdout belongs to the MCP protocol: every message for a human goes to stderr.
 // pnpm runs scripts inside the package directory; INIT_CWD is where the user ran the command.
@@ -20,12 +22,18 @@ if (problems.length > 0) {
   process.exit(1);
 }
 
+const metrics = new RouteMetrics();
 const handle = buildHandler({
   config,
   upstream: new FetchUpstream(),
   audit: new FileAuditSink(auditPath),
   env: process.env,
+  metrics,
 });
-const server = createGatewayServer({ handle, defaultTaskId: "default" });
+const server = createGatewayServer({
+  handle,
+  defaultTaskId: "default",
+  status: () => buildStatus(config.routes, metrics),
+});
 await server.connect(new StdioServerTransport());
 console.error(`gateway-mcp ready: ${config.routes.length} route(s), audit -> ${auditPath}`);
