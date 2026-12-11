@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock } from "./fake-clock.js";
+import { FakeClock } from "../testing/fake-clock.js";
 import { InMemoryIdempotencyStore } from "./in-memory-idempotency-store.js";
 
 const response = { status: 201, headers: {}, body: '{"id":"1"}' };

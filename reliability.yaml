@@ -1,6 +1,6 @@
 # Route rules: the only way to connect an API. Keys are references, never values.
-# Without a matching rule a call is denied (set allowUnknownHosts: true for audit-only).
-allowUnknownHosts: false
+# Without a matching rule a call is denied (set default: audit-only to let it through, audited).
+default: deny
 routes:
   - id: mock-calendar
     match: { host: "127.0.0.1", path: "/calendar/*" }

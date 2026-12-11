@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock } from "./fake-clock.js";
+import { FakeClock } from "../testing/fake-clock.js";
 import { InMemoryRateLimitStore } from "./in-memory-rate-limit-store.js";
 
 const limit = { capacity: 5, refillPerSecond: 2 };

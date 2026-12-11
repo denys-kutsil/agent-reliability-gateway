@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { UpstreamRequest } from "../types.js";
+import type { UpstreamRequest } from "../../types.js";
 import { FakeUpstream } from "./fake-upstream.js";
-import { InMemoryAuditSink, InMemoryEventBus } from "./in-memory-sinks.js";
+import { InMemoryAuditSink, InMemoryEventBus } from "../in-memory/in-memory-sinks.js";
 
 const request: UpstreamRequest = {
   method: "POST",

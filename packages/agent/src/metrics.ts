@@ -1,3 +1,7 @@
+import { percentile } from "@arg/core";
+
+export { percentile };
+
 export interface TaskRecord {
   config: "A" | "B" | "C";
   profile: string;
@@ -25,14 +29,6 @@ export interface Summary {
 }
 
 export const duplicatesOf = (n: number) => Math.max(0, n - 1);
-
-/** Nearest-rank percentile. */
-export function percentile(values: number[], p: number): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const rank = Math.ceil((p / 100) * sorted.length);
-  return sorted[Math.max(0, rank - 1)] ?? 0;
-}
 
 export function summarize(profile: string, records: TaskRecord[]): Summary {
   const n = records.length;

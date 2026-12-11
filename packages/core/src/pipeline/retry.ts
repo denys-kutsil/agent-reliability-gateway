@@ -1,4 +1,4 @@
-import { isWrite, type HttpMethod, type UpstreamResult } from "./types.js";
+import { isWrite, type HttpMethod, type UpstreamResult } from "../types.js";
 
 export interface RetryPolicy {
   maxAttempts: number;

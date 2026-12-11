@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import type { CallOutcome, HttpMethod } from "@arg/core";
+import { HTTP_METHODS, type CallOutcome, type HttpMethod } from "@arg/core";
 
 export const INSTRUCTIONS =
   "Call external HTTP APIs only through the http_request tool. The gateway adds API keys, " +
@@ -15,7 +15,7 @@ const TOOL_DESCRIPTION =
   "Pass a stable taskId in _meta so repeated actions of one task are recognised.";
 
 const inputShape = {
-  method: z.enum(["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"]),
+  method: z.enum(HTTP_METHODS),
   url: z.string().describe("Absolute URL, e.g. https://calendar.example.com/events"),
   headers: z.record(z.string(), z.string()).optional(),
   body: z.string().optional().describe("Raw request body, usually JSON text"),

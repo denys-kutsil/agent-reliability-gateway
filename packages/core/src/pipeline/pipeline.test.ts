@@ -9,9 +9,9 @@ import {
   InMemoryIdempotencyStore,
   InMemoryRateLimitStore,
   InMemoryRouteTable,
-} from "./adapters/index.js";
+} from "../adapters/index.js";
 import { createPipeline, type PipelineOptions } from "./pipeline.js";
-import type { HttpCall, Route, RoutePolicy } from "./types.js";
+import type { HttpCall, Route, RoutePolicy } from "../types.js";
 
 function setup(policy: RoutePolicy = {}, options: PipelineOptions = {}, routes?: Route[]) {
   const clock = new FakeClock(1000);
@@ -121,6 +121,14 @@ describe("pipeline: early exits are denied, audited and never reach the provider
     expect(audit.entries).toHaveLength(1);
   });
 
+  it("step 1: a pass-through write that times out is unknown, never 'retry'", async () => {
+    const { handle, upstream } = setup({}, { allowUnknownHosts: true }, []);
+    upstream.enqueue({ kind: "timeout" });
+    expect((await handle(post())).kind).toBe("unknown");
+    upstream.enqueue({ kind: "timeout" });
+    expect(await handle(get())).toMatchObject({ kind: "failed", errorClass: "retryable" });
+  });
+
   it("step 2: budget exceeded, with an event", async () => {
     const { handle, upstream, audit, events } = setup(
       {},
@@ -162,6 +170,18 @@ describe("pipeline: early exits are denied, audited and never reach the provider
     // the key was released: after the cooldown the same write runs (as the probe)
     await clock.advance(30_000);
     expect(await handle(post())).toMatchObject({ kind: "response", replayed: false });
+  });
+
+  it("step 4: a probe that gets a 4xx proves the provider is alive and closes the circuit", async () => {
+    const breaker = { failureThreshold: 1, windowMs: 60_000, cooldownMs: 30_000 };
+    const { handle, upstream, clock } = setup({ circuitBreaker: breaker });
+    upstream.enqueue({ kind: "response", status: 503, headers: {}, body: "" });
+    await handle(get()); // opens the circuit
+    await clock.advance(30_000);
+    upstream.enqueue({ kind: "response", status: 404, headers: {}, body: "" });
+    expect(await handle(get())).toMatchObject({ kind: "failed", errorClass: "permanent" }); // the probe
+    // closed again: the next call is not refused as "probe already out"
+    expect(await handle(get())).toMatchObject({ kind: "response", status: 200 });
   });
 
   it("step 5: rate limit denies and the key is freed for later", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildReconcileUrl, interpretReconcile } from "./reconcile.js";
-import type { UpstreamResult } from "./types.js";
+import type { UpstreamResult } from "../types.js";
 
 describe("buildReconcileUrl", () => {
   const url = "https://cal.example.com:8443/calendar/events?x=1";

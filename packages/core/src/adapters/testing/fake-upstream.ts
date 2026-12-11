@@ -1,5 +1,5 @@
-import type { Upstream } from "../ports.js";
-import type { UpstreamRequest, UpstreamResult } from "../types.js";
+import type { Upstream } from "../../ports.js";
+import type { UpstreamRequest, UpstreamResult } from "../../types.js";
 
 const OK: UpstreamResult = { kind: "response", status: 200, headers: {}, body: "{}" };
 

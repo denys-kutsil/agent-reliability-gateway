@@ -1,4 +1,4 @@
-import type { BudgetDecision, BudgetLimits, BudgetStore } from "../ports.js";
+import type { BudgetDecision, BudgetLimits, BudgetStore } from "../../ports.js";
 
 /** Counts calls per task. Cost accounting (LLM calls) comes with the budget ticket. */
 export class InMemoryBudgetStore implements BudgetStore {

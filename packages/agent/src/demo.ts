@@ -1,17 +1,15 @@
+import { parseArgs } from "node:util";
 import { formatMetricsTable, RouteMetrics } from "@arg/core";
 import { DEFAULT_RUN, runConfig, type RunConfig } from "./runner.js";
 import { summarize, type Summary } from "./metrics.js";
 
 // Usage: tsx src/demo.ts [--tasks=30] [--profile=high]
 // A small illustration, not an experiment: the real numbers come from `pnpm experiment:*`.
-const args = new Map(
-  process.argv.slice(2).map((a) => {
-    const [k = "", v = ""] = a.replace(/^--/, "").split("=");
-    return [k, v] as const;
-  }),
-);
-const tasks = Number(args.get("tasks") ?? 30);
-const profile = args.get("profile") ?? "high";
+const { values: args } = parseArgs({
+  options: { tasks: { type: "string" }, profile: { type: "string" } },
+});
+const tasks = Number(args.tasks ?? 30);
+const profile = args.profile ?? "high";
 if (profile !== "low" && profile !== "high") throw new Error(`unknown profile: ${profile}`);
 
 const pct = (x: number) => `${(x * 100).toFixed(0)}%`;

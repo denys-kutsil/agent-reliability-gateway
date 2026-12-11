@@ -3,7 +3,8 @@
  * Nothing here depends on AWS, databases or HTTP frameworks.
  */
 
-export type HttpMethod = "GET" | "HEAD" | "OPTIONS" | "POST" | "PUT" | "PATCH" | "DELETE";
+export const HTTP_METHODS = ["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] as const;
+export type HttpMethod = (typeof HTTP_METHODS)[number];
 
 /** A call the agent wants to make. The agent never holds API keys; the gateway adds them. */
 export interface HttpCall {

@@ -5,17 +5,17 @@ repository.
 
 ## Status
 
-The repository is in Stage 1: monorepo scaffold, CI, local mode, AWS account setup with an
-empty-then-growing CDK stack, and the three mock providers (`packages/providers-mock`, local server
-and Lambda with a Function URL) exist; `packages/core` is still a placeholder and the gateway itself
-is not written yet. Fault injection (ARG-04) is written in
-`packages/providers-mock/src/faults/faults.ts`. Runs A, B and C (ARG-05, ARG-11) are in
-`packages/agent`; their hypotheses and results are in `experiments/README.md`. The NestJS
-control-plane skeleton (ARG-48) is in `packages/control-plane` (Prisma, Terminus `/health`). Next:
-Stage 2, the gateway core. Everything below describes the intended design from the project plan.
-Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
-https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
-criteria. Read the issue before implementing anything.
+Stage 1 (foundation) and Stage 2 (gateway core) are done: monorepo, CI, local mode, AWS stack, the
+three mock providers with fault injection, runs A, B and C (`experiments/README.md`), the pipeline
+in `packages/core` (idempotency, retry, reconcile, rate limit wait, circuit breaker, budget calls),
+the MCP server `packages/gateway-mcp` (`http_request`, `gateway://status`), `pnpm demo`, and the
+DynamoDB adapters for idempotency and the token bucket. The NestJS control-plane skeleton (ARG-48)
+is in `packages/control-plane`. Next: Stage 5 (circuit breaker and budget in DynamoDB, async via
+SQS, audit to S3), then Stage 3 (LLM layer). The DynamoDB adapters are not wired into `gateway-mcp`
+yet; local mode keeps state in memory. Everything below describes the intended design from the
+project plan. Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability
+Gateway", https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and
+acceptance criteria. Read the issue before implementing anything.
 
 ## What this is
 
@@ -129,8 +129,13 @@ evals are run manually, not in CI.
 
 Ports and adapters.
 
-- `packages/core` is pure logic: types, ports, pipeline, in-memory adapters. It must never import
-  the AWS SDK, databases, HTTP frameworks or any other infrastructure code.
+- `packages/core` is pure logic: types, ports, pipeline, in-memory adapters. Layout of `src/`:
+  `types.ts` and `ports.ts` (the vocabulary), `pipeline/` (the pipeline, retry, reconcile,
+  idempotency key), `config.ts` (the only parser of `reliability.yaml`), `metrics.ts`, `util/` (url,
+  json path), `adapters/in-memory/` (stores for local mode and tests) and `adapters/testing/`
+  (`FakeClock`, `FakeUpstream`). Everything is exported from `index.ts`; other packages import only
+  `@arg/core`, never a file inside it. It must never import the AWS SDK, databases, HTTP frameworks
+  or any other infrastructure code.
 - Infrastructure (DynamoDB, SQS, S3, EventBridge, Postgres) lives in adapters injected through
   ports. In the NestJS control plane each port is a DI injection token and each adapter a provider;
   the core does not depend on Nest.
@@ -237,6 +242,38 @@ by decision and comes after the gateway works end to end. Do not start later sta
 
 Experiment configurations: A no gateway (naive retries), B retries only, C retries + idempotency, D
 everything, E D + RAG for the LLM agent.
+
+## Engineering rules
+
+Build like a senior engineer. These come from a code audit; each one prevents a bug that was found.
+
+- **No complexity without need.** If a library or the platform already does the work (hashing, URL
+  parsing, JSON canonical form, argument parsing, timers), use it instead of writing it. Write our
+  own only for what the project is about: idempotency, retry, reconcile, rate limit, circuit
+  breaker, budgets over shared state.
+- **One source of truth.** Before writing a helper, schema or constant, search the repo. A second
+  copy drifts: a second config parser once ignored `allowedHosts` without any error. Reliability
+  config is parsed only in `packages/core/src/config.ts`.
+- **Fail closed.** When the gateway cannot be sure, it refuses or says `unknown`; it never guesses
+  and never repeats a write blindly. An unknown config key is an error, not something to skip.
+- **Judge what will really be sent.** Match routes and hosts on the parsed, normalized URL (the
+  platform `URL`), not on the text the agent wrote. `/calendar/../admin` is `/admin`.
+- **Every early exit is a result and an audit line.** A new stage or a new way to stop a call must
+  end in a `CallOutcome`, one audit entry and a metric. Never add a silent path.
+- **Think about the failure first.** For each new step ask: what if it times out, runs twice, or
+  runs in two Lambdas at once? Shared state uses a conditional write, never read-then-write. Check
+  the lock's condition: `updatedAt` as a lock let two same-millisecond writers both win.
+- **A bug fix starts with a failing test** that reproduces it. For concurrency code, also break the
+  code on purpose once and see the test fail, so you know the test can catch the bug.
+- **Small, named steps.** One function does one thing; a long pipeline is a list of steps, not one
+  closure. Comments explain why, not what.
+- **Layout follows role.** Folders by role, not a flat pile: `pipeline/`, `util/`,
+  `adapters/in-memory/`, `adapters/testing/`. A test sits next to its file. Other packages import
+  only the package name (`@arg/core`), never a file inside it. Fakes for tests do not live next to
+  production adapters.
+- **Decisions get an ADR.** A change of a port, of a lock, of a default that changes behaviour (for
+  example, `rateLimitMaxWaitMs`) is written down in `docs/adr/` in a few lines.
+- **Report what is not done.** A known gap goes into the PR text and `docs/notes`, not into silence.
 
 ## Working rules
 
