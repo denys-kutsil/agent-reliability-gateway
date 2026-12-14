@@ -14,6 +14,13 @@ export {
 export { createPipeline, type PipelineDeps, type PipelineOptions } from "./pipeline/pipeline.js";
 export { canonicalJson, idempotencyKey } from "./pipeline/idempotency-key.js";
 export {
+  afterFailure,
+  afterSuccess,
+  CLOSED_CIRCUIT,
+  decide as decideCircuit,
+  type CircuitState,
+} from "./pipeline/circuit-state.js";
+export {
   fullJitterDelayMs,
   isRetryable,
   parseRetryAfterMs,
