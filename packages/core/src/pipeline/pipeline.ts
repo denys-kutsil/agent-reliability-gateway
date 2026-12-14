@@ -193,7 +193,13 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     const budget = await deps.budgets.consume(call.taskId, settings.budget);
     if (!budget.allowed) {
       await emit({ type: "BudgetExceeded", taskId: call.taskId });
-      return deny("budget", "budget_exceeded", `Task budget used up (${budget.exceeded}).`);
+      return deny(
+        "budget",
+        "budget_exceeded",
+        `Task budget used up: ${budget.calls} calls, $${budget.costUsd.toFixed(2)} ` +
+          `(limit ${budget.exceeded === "calls" ? `${settings.budget.maxCalls} calls` : `$${settings.budget.maxCostUsd}`}). ` +
+          "Stop and explain this to the user.",
+      );
     }
 
     // 3. idempotency (writes only)

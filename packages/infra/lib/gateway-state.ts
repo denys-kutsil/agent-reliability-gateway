@@ -6,18 +6,20 @@ import { Construct } from "constructs";
  * The gateway's DynamoDB state tables, as in local mode (`scripts/config.mjs`): one string
  * partition key `pk`, on-demand billing, removed with the stack. `expiresAt` (epoch seconds) is the
  * TTL attribute. DynamoDB Local ignores TTL, so expiry must be checked once in AWS.
- * More tables (circuits, budgets, jobs) are added by the tasks that use them.
+ * More tables (jobs) are added by the tasks that use them.
  */
 export class GatewayState extends Construct {
   readonly idempotency: Table;
   readonly rateLimits: Table;
   readonly circuits: Table;
+  readonly budgets: Table;
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
     this.idempotency = this.#table("Idempotency", "IdempotencyTableName");
     this.rateLimits = this.#table("RateLimits", "RateLimitsTableName");
     this.circuits = this.#table("Circuits", "CircuitsTableName");
+    this.budgets = this.#table("Budgets", "BudgetsTableName");
   }
 
   #table(id: string, outputName: string): Table {
