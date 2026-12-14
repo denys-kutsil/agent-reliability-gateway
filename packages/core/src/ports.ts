@@ -81,11 +81,18 @@ export interface BudgetLimits {
 }
 
 export type BudgetDecision =
-  { allowed: true; callsLeft: number } | { allowed: false; exceeded: "calls" | "cost" };
+  | { allowed: true; callsLeft: number }
+  // `calls` and `costUsd` are what the task has used so far, for a message the agent can act on.
+  | { allowed: false; exceeded: "calls" | "cost"; calls: number; costUsd: number };
 
 export interface BudgetStore {
-  /** Counts one more call for the task, unless that would pass a limit. */
+  /**
+   * Counts one more call for the task, unless that would pass `maxCalls` or the task has already
+   * spent `maxCostUsd`. Atomic: parallel callers never get past the limit together.
+   */
   consume(taskId: string, limits: BudgetLimits): Promise<BudgetDecision>;
+  /** Adds money spent for the task (an LLM call). The next `consume` refuses once it hits the limit. */
+  addCost(taskId: string, costUsd: number): Promise<void>;
 }
 
 // --- Audit and events ------------------------------------------------------------------------

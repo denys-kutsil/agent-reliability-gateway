@@ -142,6 +142,27 @@ describe("pipeline: early exits are denied, audited and never reach the provider
     expect(events.events).toContainEqual({ type: "BudgetExceeded", taskId: "t1" });
   });
 
+  it("step 2: the budget error tells the agent what was used and to stop", async () => {
+    const { handle } = setup({}, { budget: { maxCalls: 1, maxCostUsd: 1 } });
+    await handle(get());
+    const out = await handle(get());
+    expect(out).toMatchObject({
+      kind: "denied",
+      message:
+        "Task budget used up: 1 calls, $0.00 (limit 1 calls). Stop and explain this to the user.",
+    });
+  });
+
+  it("step 2: a looping agent that repeats the same write stops exactly at the limit", async () => {
+    const { handle, upstream } = setup({}, { budget: { maxCalls: 5, maxCostUsd: 1 } });
+    const outcomes = [];
+    for (let i = 0; i < 20; i++) outcomes.push(await handle(post()));
+    // the first call reached the provider; the 4 replays were answered from the idempotency
+    // store but still cost a call each; call 6 onward is stopped before anything else runs
+    expect(upstream.requests).toHaveLength(1);
+    expect(outcomes.filter((o) => o.kind === "denied")).toHaveLength(15);
+  });
+
   it("step 3: a parallel duplicate gets in_progress", async () => {
     const { handle, audit } = setup();
     const [a, b] = await Promise.all([handle(post()), handle(post())]);
