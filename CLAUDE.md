@@ -196,8 +196,9 @@ bypass stages.
 - `packages/core`: types, ports, pipeline, in-memory adapters.
 - `packages/adapters-aws`: DynamoDB, SQS, S3, EventBridge adapters (so far:
   `DynamoIdempotencyStore`, table `arg_idempotency`; `DynamoRateLimitStore`, table
-  `arg_rate_limits`, optimistic lock on a `version` counter; tests run against DynamoDB Local and
-  skip when it is down).
+  `arg_rate_limits`, optimistic lock on a `version` counter; `DynamoCircuitStore`, table
+  `arg_circuits`, rules in `core/src/pipeline/circuit-state.ts`; tests run against DynamoDB Local
+  and skip when it is down).
 - `packages/gateway-mcp`: MCP server (stdio first, Streamable HTTP later) exposing `http_request`,
   plus the `gateway://status` resource.
 - `packages/control-plane`: NestJS (Passport JWT, class-validator, throttler, Terminus): auth with

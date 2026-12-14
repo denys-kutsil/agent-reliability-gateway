@@ -11,11 +11,13 @@ import { Construct } from "constructs";
 export class GatewayState extends Construct {
   readonly idempotency: Table;
   readonly rateLimits: Table;
+  readonly circuits: Table;
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
     this.idempotency = this.#table("Idempotency", "IdempotencyTableName");
     this.rateLimits = this.#table("RateLimits", "RateLimitsTableName");
+    this.circuits = this.#table("Circuits", "CircuitsTableName");
   }
 
   #table(id: string, outputName: string): Table {

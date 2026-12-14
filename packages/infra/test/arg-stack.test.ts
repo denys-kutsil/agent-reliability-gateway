@@ -50,14 +50,14 @@ describe("ArgStack", () => {
     });
   });
 
-  it("has on-demand idempotency and rate-limit tables with a TTL attribute", () => {
-    template.resourceCountIs("AWS::DynamoDB::Table", 3); // mock state + the two gateway tables
+  it("has on-demand idempotency, rate-limit and circuit tables with a TTL attribute", () => {
+    template.resourceCountIs("AWS::DynamoDB::Table", 4); // mock state + the three gateway tables
     const ttl = Object.values(template.findResources("AWS::DynamoDB::Table")).filter(
       (t) =>
         (t as { Properties: { TimeToLiveSpecification?: { AttributeName: string } } }).Properties
           .TimeToLiveSpecification?.AttributeName === "expiresAt",
     );
-    expect(ttl).toHaveLength(2);
+    expect(ttl).toHaveLength(3);
   });
 
   it("gives the Lambda only the DynamoDB actions it uses, on the state table only", () => {
