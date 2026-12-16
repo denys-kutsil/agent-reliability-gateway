@@ -1,12 +1,13 @@
 import { Stack, Tags, type StackProps } from "aws-cdk-lib";
 import type { Construct } from "constructs";
+import { AsyncJobs } from "./async-jobs.js";
 import { GatewayState } from "./gateway-state.js";
 import { MockProviders } from "./mock-providers.js";
 
 /**
- * Root stack. Grows task by task: mock providers and the idempotency and rate-limit tables now; SQS and the
- * worker later. Keep it inside the $0 rules from CLAUDE.md (no NAT, RDS, ALB, Fargate, EKS, MSK,
- * Secrets Manager, custom KMS keys; Lambda outside a VPC).
+ * Root stack. Grows task by task: mock providers, the gateway state tables and the async job queue
+ * with its DLQ alarm now; the worker Lambda later. Keep it inside the $0 rules from CLAUDE.md (no
+ * NAT, RDS, ALB, Fargate, EKS, MSK, Secrets Manager, custom KMS keys; Lambda outside a VPC).
  */
 export class ArgStack extends Stack {
   constructor(scope: Construct, id: string, props?: StackProps) {
@@ -14,5 +15,6 @@ export class ArgStack extends Stack {
     Tags.of(this).add("project", "agent-reliability-gateway");
     new MockProviders(this, "MockProviders");
     new GatewayState(this, "GatewayState");
+    new AsyncJobs(this, "AsyncJobs");
   }
 }

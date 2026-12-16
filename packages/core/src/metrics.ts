@@ -14,6 +14,8 @@ export interface RouteStats {
   /** Provider failures after retries, and writes whose result stayed unknown. */
   failures: number;
   inProgress: number;
+  /** Async calls accepted into the queue. */
+  queued: number;
   /** Stopped by the gateway, by the step that stopped the call. */
   denied: { no_route: number; budget: number; circuit: number; rate_limit: number; other: number };
   /** Attempts beyond the first, summed over calls (a measure of how much retry was needed). */
@@ -62,6 +64,7 @@ export class RouteMetrics {
         duplicates: 0,
         failures: 0,
         inProgress: 0,
+        queued: 0,
         denied: { no_route: 0, budget: 0, circuit: 0, rate_limit: 0, other: 0 },
         retries: 0,
         latencies: [],
@@ -82,6 +85,9 @@ export class RouteMetrics {
         break;
       case "in_progress":
         c.inProgress++;
+        break;
+      case "queued":
+        c.queued++;
         break;
       case "unknown":
       case "failed":

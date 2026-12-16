@@ -87,6 +87,11 @@ export interface RoutePolicy {
 export interface Route {
   id: string;
   match: RouteMatch;
+  /**
+   * `async` for slow endpoints: the gateway answers at once with a job id, a worker makes the call
+   * later, and the agent reads the result with `get_job_result`. Default `sync`.
+   */
+  mode?: "sync" | "async";
   auth?: RouteAuth;
   policy: RoutePolicy;
 }
@@ -136,6 +141,7 @@ export type ErrorClass = "retryable" | "ambiguous" | "unauthorized" | "permanent
 export const PIPELINE_STEPS = [
   "route", //       1. route rule + validation + host allowlist
   "budget", //      2. calls and cost per task
+  "enqueue", //     2b. async routes only: job record + queue message, answer with a job id
   "idempotency", // 3. write calls only
   "circuit", //     4. per provider
   "rate_limit", //  5. per route
@@ -161,6 +167,8 @@ export type CallOutcome =
   | ({ kind: "response"; replayed: boolean } & HttpResponse)
   /** Stopped by the gateway; the provider was not called. `hint` helps the agent fix the call. */
   | { kind: "denied"; reason: DenyReason; message: string; hint?: string }
+  /** An async route: the call is queued. Read the answer later with the job id. */
+  | { kind: "queued"; jobId: string }
   /** A parallel call with the same idempotency key is still running. */
   | { kind: "in_progress" }
   /** A write timed out and there is no way to check whether it happened. */

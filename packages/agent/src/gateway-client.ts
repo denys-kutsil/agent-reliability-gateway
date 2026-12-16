@@ -38,6 +38,9 @@ export function outcomeToResult(outcome: CallOutcome, durationMs: number): CallR
   switch (outcome.kind) {
     case "response":
       return { status: outcome.status, body: outcome.body, durationMs };
+    case "queued":
+      // The experiments use no async routes; a plain client would see "accepted".
+      return { status: 202, body: outcome.jobId, durationMs };
     case "in_progress":
       return { status: 409, body: "in_progress", durationMs };
     case "unknown":

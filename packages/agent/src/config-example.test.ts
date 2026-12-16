@@ -10,7 +10,16 @@ describe("reliability.example.yaml", () => {
       "utf8",
     );
     const config = parseGatewayConfig(text);
-    expect(config.routes.map((r) => r.id)).toEqual(["calendar-create", "mail-send"]);
-    expect(config.allowedHosts).toEqual(["calendar.example.com", "mail.example.com"]);
+    expect(config.routes.map((r) => r.id)).toEqual([
+      "calendar-create",
+      "report-build",
+      "mail-send",
+    ]);
+    expect(config.routes.find((r) => r.id === "report-build")?.mode).toBe("async");
+    expect(config.allowedHosts).toEqual([
+      "calendar.example.com",
+      "mail.example.com",
+      "reports.example.com",
+    ]);
   });
 });

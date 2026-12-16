@@ -7,3 +7,5 @@ export { InMemoryRateLimitStore } from "./in-memory/in-memory-rate-limit-store.j
 export { InMemoryRouteTable } from "./in-memory/in-memory-route-table.js";
 export { InMemoryAuditSink, InMemoryEventBus } from "./in-memory/in-memory-sinks.js";
 export { systemClock } from "./system-clock.js";
+export { InMemoryJobStore } from "./in-memory/in-memory-job-store.js";
+export { InMemoryQueue, type InMemoryQueueOptions } from "./in-memory/in-memory-queue.js";

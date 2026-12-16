@@ -1,8 +1,11 @@
+import { randomUUID } from "node:crypto";
 import type {
   AuditEntry,
   AuditSink,
   BudgetLimits,
   BudgetStore,
+  JobStore,
+  Queue,
   CircuitStore,
   Clock,
   EventBus,
@@ -36,6 +39,9 @@ export interface PipelineDeps {
   rateLimits: RateLimitStore;
   circuits: CircuitStore;
   budgets: BudgetStore;
+  /** Both are needed for routes with `mode: async`; without them such a route is denied. */
+  jobs?: JobStore;
+  queue?: Queue;
   audit: AuditSink;
   events: EventBus;
   /** Returns a number in [0, 1). Tests pass a fixed one; default is Math.random. */
@@ -88,7 +94,14 @@ function classify(status: number): ErrorClass {
 export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}) {
   const settings = { ...DEFAULTS, ...options };
 
-  return async function handle(call: HttpCall): Promise<CallOutcome> {
+  /**
+   * `asJob` is for the worker only: the call was already counted against the budget and queued by
+   * the gateway, so those two steps are skipped. Everything after them runs as for any call.
+   */
+  return async function handle(
+    call: HttpCall,
+    run: { asJob?: boolean } = {},
+  ): Promise<CallOutcome> {
     const startedAt = deps.clock.now();
     const host = parseUrl(call.url)?.host ?? "";
     const ctx: { route?: Route } = {};
@@ -130,6 +143,51 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
         { kind: "denied", reason, message, ...(hint === undefined ? {} : { hint }) },
         0,
       );
+
+    // Step 2b. The job id of a write is its idempotency key, so the same action sent twice is one
+    // job and one provider call. A read gets a fresh id: repeating a read is harmless.
+    const enqueue = async (route: Route): Promise<CallOutcome> => {
+      const { jobs, queue } = deps;
+      if (!jobs || !queue) {
+        return deny(
+          "enqueue",
+          "invalid_arguments",
+          `Route ${route.id} is async, but this gateway has no queue configured.`,
+        );
+      }
+      const jobId = isWrite(call.method)
+        ? `job-${idempotencyKey(call, route)}`
+        : `job-${randomUUID()}`;
+      const created = await jobs.create({
+        jobId,
+        taskId: call.taskId,
+        call,
+        status: "QUEUED",
+        createdAt: deps.clock.now(),
+      });
+      // A repeated write finds its job. Only if that job is still QUEUED could its message have
+      // been lost, so only then send again; a worker claims a job once, so a second message is safe.
+      if (!created.created && created.job.status !== "QUEUED") {
+        return finish("enqueue", { kind: "queued", jobId }, 0);
+      }
+      try {
+        await queue.send({ jobId });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        await emit({ type: "HttpCallFailed", taskId: call.taskId, routeId: route.id, message });
+        // The job stays QUEUED, so repeating the same write sends the message again.
+        return finish(
+          "enqueue",
+          {
+            kind: "failed",
+            errorClass: "retryable",
+            message: "The call could not be queued. Send the same request again.",
+          },
+          0,
+        );
+      }
+      return finish("enqueue", { kind: "queued", jobId }, 0);
+    };
 
     // 1. route
     const parsed = parseUrl(call.url);
@@ -190,16 +248,21 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     }
 
     // 2. budget (a replayed duplicate still costs one call)
-    const budget = await deps.budgets.consume(call.taskId, settings.budget);
-    if (!budget.allowed) {
-      await emit({ type: "BudgetExceeded", taskId: call.taskId });
-      return deny(
-        "budget",
-        "budget_exceeded",
-        `Task budget used up: ${budget.calls} calls, $${budget.costUsd.toFixed(2)} ` +
-          `(limit ${budget.exceeded === "calls" ? `${settings.budget.maxCalls} calls` : `$${settings.budget.maxCostUsd}`}). ` +
-          "Stop and explain this to the user.",
-      );
+    if (!run.asJob) {
+      const budget = await deps.budgets.consume(call.taskId, settings.budget);
+      if (!budget.allowed) {
+        await emit({ type: "BudgetExceeded", taskId: call.taskId });
+        return deny(
+          "budget",
+          "budget_exceeded",
+          `Task budget used up: ${budget.calls} calls, $${budget.costUsd.toFixed(2)} ` +
+            `(limit ${budget.exceeded === "calls" ? `${settings.budget.maxCalls} calls` : `$${settings.budget.maxCostUsd}`}). ` +
+            "Stop and explain this to the user.",
+        );
+      }
+
+      // 2b. async routes leave here: the worker runs the rest, from step 3, under `asJob`
+      if (route.mode === "async") return enqueue(route);
     }
 
     // 3. idempotency (writes only)

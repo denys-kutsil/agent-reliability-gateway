@@ -4,7 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { loadConfig } from "./config.js";
 import { FetchUpstream } from "./fetch-upstream.js";
 import { FileAuditSink } from "./file-audit-sink.js";
-import { buildHandler } from "./gateway.js";
+import { buildGateway } from "./gateway.js";
 import { missingSecrets } from "./secrets.js";
 import { createGatewayServer } from "./server.js";
 import { buildStatus } from "./status.js";
@@ -23,7 +23,7 @@ if (problems.length > 0) {
 }
 
 const metrics = new RouteMetrics();
-const handle = buildHandler({
+const { handle, getJob } = buildGateway({
   config,
   upstream: new FetchUpstream(),
   audit: new FileAuditSink(auditPath),
@@ -32,6 +32,8 @@ const handle = buildHandler({
 });
 const server = createGatewayServer({
   handle,
+  // The tool is offered only when some route is async, so other setups see no extra tool.
+  ...(config.routes.some((route) => route.mode === "async") && { getJob }),
   defaultTaskId: "default",
   status: () => buildStatus(config.routes, metrics),
 });
