@@ -5,3 +5,7 @@ export { DynamoIdempotencyStore } from "./dynamo-idempotency-store.js";
 export { DynamoRateLimitStore } from "./dynamo-rate-limit-store.js";
 export { DynamoJobStore } from "./dynamo-job-store.js";
 export { parseJobMessage, SqsQueue } from "./sqs-queue.js";
+export { S3AuditSink, type S3AuditSinkOptions } from "./s3-audit-sink.js";
+export { EmfAuditSink, metricPoints, type MetricPoint } from "./emf-audit-sink.js";
+export { LoggingAuditSink } from "./logging-audit-sink.js";
+export { fanOutAuditSink } from "./fan-out-audit-sink.js";

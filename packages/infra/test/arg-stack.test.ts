@@ -110,4 +110,44 @@ describe("ArgStack", () => {
     ]);
     expect(JSON.stringify(statements.map((s) => s.Resource))).not.toContain('"*"');
   });
+  it("keeps audit in a private, encrypted S3 bucket whose objects expire", () => {
+    template.hasResourceProperties("AWS::S3::Bucket", {
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+      BucketEncryption: Match.objectLike({
+        ServerSideEncryptionConfiguration: [
+          Match.objectLike({ ServerSideEncryptionByDefault: { SSEAlgorithm: "AES256" } }),
+        ],
+      }),
+      LifecycleConfiguration: {
+        Rules: [Match.objectLike({ ExpirationInDays: 30, Status: "Enabled" })],
+      },
+    });
+    // TLS only
+    template.hasResourceProperties("AWS::S3::BucketPolicy", {
+      PolicyDocument: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: "Deny",
+            Condition: { Bool: { "aws:SecureTransport": "false" } },
+          }),
+        ]),
+      },
+    });
+  });
+
+  it("has a dashboard that reads the gateway's metric namespace", () => {
+    template.resourceCountIs("AWS::CloudWatch::Dashboard", 1);
+    const body = JSON.stringify(
+      Object.values(template.findResources("AWS::CloudWatch::Dashboard")),
+    );
+    for (const name of ["Calls", "LatencyMs", "RateLimited", "CircuitOpen", "BudgetExceeded"]) {
+      expect(body).toContain(`MetricName=\\\\\\"${name}\\\\\\"`);
+    }
+    expect(body).toContain("ArgGateway,routeId");
+  });
 });
