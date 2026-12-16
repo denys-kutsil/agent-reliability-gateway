@@ -160,7 +160,8 @@ bypass stages.
 
 1. Route rule + Zod validation + host allowlist (no rule: audit-only, or deny if allowlist is on)
 2. Task budget (calls and cost per `taskId` from the call's `_meta`; falls back to the agent API
-   key)
+   key) 2b. Async routes (`mode: async`) stop here: job record + queue message, the agent gets a
+   `jobId`. A worker runs steps 1, 3 to 8 later (`asJob`: no second budget count).
 3. Idempotency (write calls only)
 4. Circuit breaker (per provider/host)
 5. Rate limit (per route)
@@ -198,8 +199,8 @@ bypass stages.
   `DynamoIdempotencyStore`, table `arg_idempotency`; `DynamoRateLimitStore`, table
   `arg_rate_limits`, optimistic lock on a `version` counter; `DynamoCircuitStore`, table
   `arg_circuits`, rules in `core/src/pipeline/circuit-state.ts`; `DynamoBudgetStore`, table
-  `arg_budgets`, atomic conditional `ADD`; tests run against DynamoDB Local and skip when it is
-  down).
+  `arg_budgets`, atomic conditional `ADD`; `DynamoJobStore`, table `arg_jobs`; `SqsQueue`; tests run
+  against DynamoDB Local and skip when it is down).
 - `packages/gateway-mcp`: MCP server (stdio first, Streamable HTTP later) exposing `http_request`,
   plus the `gateway://status` resource.
 - `packages/control-plane`: NestJS (Passport JWT, class-validator, throttler, Terminus): auth with
@@ -216,7 +217,9 @@ bypass stages.
   `faults/`, `state/` (in-memory and DynamoDB), `transport/` (shared request/response types, Node
   server, Lambda adapter), `app/` (router and deps), `testing/`; entry points are `main.ts` (local)
   and `transport/lambda.ts` (Lambda).
-- `packages/worker`: Lambda, SQS to provider to jobs table; poison messages go to a DLQ.
+- `packages/worker`: consumer of the job queue (SQS handler with partial batch responses; the worker
+  logic is `createJobWorker` in core). Messages that fail 3 times go to a DLQ and raise an alarm.
+  The Lambda wiring and deployment are not done yet.
 - `packages/agent`: scripted and LLM agents, experiment runner.
 - `packages/infra`: AWS CDK v2 app. Also `corpus/` (provider rules in markdown for RAG), `analysis/`
   (Python with uv, pandas, matplotlib), `experiments/` (run configs and JSONL results), `docs/`

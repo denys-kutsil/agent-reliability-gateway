@@ -22,6 +22,7 @@ describe("PIPELINE_STEPS", () => {
     expect(PIPELINE_STEPS).toEqual([
       "route",
       "budget",
+      "enqueue",
       "idempotency",
       "circuit",
       "rate_limit",

@@ -12,6 +12,12 @@ export {
   type RouteStats,
 } from "./metrics.js";
 export { createPipeline, type PipelineDeps, type PipelineOptions } from "./pipeline/pipeline.js";
+export {
+  createJobWorker,
+  RetryJobError,
+  type JobWorkerDeps,
+  type JobWorkerOptions,
+} from "./pipeline/job-worker.js";
 export { canonicalJson, idempotencyKey } from "./pipeline/idempotency-key.js";
 export {
   afterFailure,

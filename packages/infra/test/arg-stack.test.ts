@@ -50,14 +50,44 @@ describe("ArgStack", () => {
     });
   });
 
-  it("has on-demand idempotency, rate-limit, circuit and budget tables with a TTL attribute", () => {
-    template.resourceCountIs("AWS::DynamoDB::Table", 5); // mock state + the four gateway tables
+  it("has on-demand idempotency, rate-limit, circuit, budget and jobs tables with a TTL attribute", () => {
+    template.resourceCountIs("AWS::DynamoDB::Table", 6); // mock state + the five gateway tables
     const ttl = Object.values(template.findResources("AWS::DynamoDB::Table")).filter(
       (t) =>
         (t as { Properties: { TimeToLiveSpecification?: { AttributeName: string } } }).Properties
           .TimeToLiveSpecification?.AttributeName === "expiresAt",
     );
-    expect(ttl).toHaveLength(4);
+    expect(ttl).toHaveLength(5);
+  });
+
+  it("moves a job message to the DLQ after 3 failed deliveries, and hides it while a worker runs", () => {
+    template.resourceCountIs("AWS::SQS::Queue", 2);
+    const queues = Object.entries(template.findResources("AWS::SQS::Queue")) as [
+      string,
+      {
+        Properties: {
+          RedrivePolicy?: { maxReceiveCount: number; deadLetterTargetArn: unknown };
+          VisibilityTimeout?: number;
+        };
+      },
+    ][];
+    const main = queues.filter(([, q]) => q.Properties.RedrivePolicy !== undefined);
+    expect(main).toHaveLength(1);
+    const [[, mainQueue]] = main as [(typeof main)[number]];
+    expect(mainQueue.Properties.RedrivePolicy?.maxReceiveCount).toBe(3);
+    // longer than the worker's 60 s lease, so a message never returns while its job still runs
+    expect(mainQueue.Properties.VisibilityTimeout).toBe(90);
+  });
+
+  it("raises an alarm to an SNS topic as soon as the DLQ holds a message", () => {
+    template.resourceCountIs("AWS::SNS::Topic", 1);
+    template.hasResourceProperties("AWS::CloudWatch::Alarm", {
+      Namespace: "AWS/SQS",
+      MetricName: "ApproximateNumberOfMessagesVisible",
+      ComparisonOperator: "GreaterThanThreshold",
+      Threshold: 0,
+      AlarmActions: [Match.anyValue()],
+    });
   });
 
   it("gives the Lambda only the DynamoDB actions it uses, on the state table only", () => {

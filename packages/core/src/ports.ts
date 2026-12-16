@@ -1,4 +1,5 @@
 import type {
+  CallOutcome,
   CircuitBreakerConfig,
   HttpCall,
   HttpResponse,
@@ -95,6 +96,50 @@ export interface BudgetStore {
   addCost(taskId: string, costUsd: number): Promise<void>;
 }
 
+// --- Async jobs ------------------------------------------------------------------------------
+
+export type JobStatus = "QUEUED" | "RUNNING" | "COMPLETED" | "FAILED";
+
+/** One async call. `call` is what the agent sent (no keys: the gateway adds those at the end). */
+export interface Job {
+  jobId: string;
+  taskId: string;
+  call: HttpCall;
+  status: JobStatus;
+  /** Set when the job is COMPLETED or FAILED. */
+  result?: CallOutcome;
+  createdAt: number;
+}
+
+export type JobClaim =
+  /** The caller owns the job until `leaseMs` pass and may run it. */
+  | { state: "claimed"; job: Job }
+  /** Another worker holds a live lease. Do not run it; try again after the lease. */
+  | { state: "busy" }
+  /** Already COMPLETED or FAILED: nothing to run (a second delivery of the same message). */
+  | { state: "finished"; job: Job }
+  | { state: "missing" };
+
+export interface JobStore {
+  /** Atomic: of N parallel creates with one id exactly one wins; the others get the stored job. */
+  create(job: Job): Promise<{ created: true } | { created: false; job: Job }>;
+  get(jobId: string): Promise<Job | undefined>;
+  /** Atomic: QUEUED, or RUNNING with an expired lease, becomes RUNNING for one caller only. */
+  claim(jobId: string, leaseMs: number): Promise<JobClaim>;
+  /** Stores the final result. A job that is already final is left as it is. */
+  finish(jobId: string, status: "COMPLETED" | "FAILED", result: CallOutcome): Promise<void>;
+}
+
+/** What travels through the queue: only the id; the call itself is in the job store. */
+export interface JobMessage {
+  jobId: string;
+}
+
+export interface Queue {
+  /** At-least-once: the same message can reach a worker more than once. */
+  send(message: JobMessage): Promise<void>;
+}
+
 // --- Audit and events ------------------------------------------------------------------------
 
 /** One line of audit per call, including calls that were stopped early. No keys, no bodies. */
@@ -106,7 +151,7 @@ export interface AuditEntry {
   host: string;
   /** The step the call ended at ("complete" if it went all the way). */
   endedAt: PipelineStep;
-  outcome: "response" | "denied" | "in_progress" | "unknown" | "failed";
+  outcome: CallOutcome["kind"];
   status?: number;
   attempts: number;
   latencyMs: number;

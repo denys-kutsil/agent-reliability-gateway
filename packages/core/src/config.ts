@@ -27,6 +27,8 @@ const routeSchema = z
         path: z.string().startsWith("/", 'must start with "/"'),
       })
       .strict(),
+    /** `async`: queue the call and answer with a job id. Needs a queue (local mode has one). */
+    mode: z.enum(["sync", "async"]).optional(),
     auth: z
       .object({ header: z.string().min(1), secretRef })
       .strict()

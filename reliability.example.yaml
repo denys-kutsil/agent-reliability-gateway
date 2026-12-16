@@ -8,6 +8,7 @@ default: deny
 allowedHosts:
   - calendar.example.com
   - mail.example.com
+  - reports.example.com
 
 routes:
   # The provider can search by our own reference, so after a lost answer the gateway asks it
@@ -19,6 +20,15 @@ routes:
       idempotency: { keyFrom: [clientRef] }
       retry: { maxAttempts: 3, baseDelayMs: 200, capDelayMs: 5000 }
       reconcile: { path: "/events?clientRef={body.clientRef}", itemsField: items }
+
+  # A slow endpoint: the agent gets a jobId at once and reads the answer later with get_job_result.
+  # A worker makes the call through the same pipeline (retry, reconcile, circuit breaker).
+  - id: report-build
+    mode: async
+    match: { host: reports.example.com, method: POST, path: /reports }
+    auth: { header: X-Api-Key, secretRef: "env:REPORTS_KEY" }
+    policy:
+      retry: { maxAttempts: 3, baseDelayMs: 500, capDelayMs: 10000 }
 
   # The provider drops a repeat with the same Idempotency-Key, so repeating a write is safe.
   - id: mail-send
