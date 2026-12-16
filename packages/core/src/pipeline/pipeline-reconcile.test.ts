@@ -88,6 +88,15 @@ describe("reconcile after a write timeout", () => {
     expect(audit.entries[0]).toMatchObject({ endedAt: "complete", outcome: "response" });
   });
 
+  it("found: the audit line says the answer came from the check; a plain success does not", async () => {
+    const { run, upstream, audit } = setup({ retry: RETRY, reconcile: CHECK });
+    upstream.enqueue({ kind: "timeout" }, reply({ items: [{ id: "e1" }] }), created);
+    await run(post());
+    await run({ ...post(), body: '{"title":"y","clientRef":"r2"}' });
+    expect(audit.entries[0]?.reconciled).toBe(true);
+    expect(audit.entries[1]?.reconciled).toBeUndefined();
+  });
+
   it("found: the result is stored, so a later duplicate is replayed", async () => {
     const { run, upstream } = setup({ retry: RETRY, reconcile: CHECK });
     upstream.enqueue({ kind: "timeout" }, reply({ items: [{ id: "e1" }] }));

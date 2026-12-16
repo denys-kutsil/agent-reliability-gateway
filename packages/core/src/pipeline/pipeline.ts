@@ -105,6 +105,8 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     const startedAt = deps.clock.now();
     const host = parseUrl(call.url)?.host ?? "";
     const ctx: { route?: Route } = {};
+    // set when the reconcile check found that a timed-out write had happened
+    let reconciled = false;
 
     const emit = async (event: GatewayEvent): Promise<void> => {
       try {
@@ -133,6 +135,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       if (ctx.route) entry.routeId = ctx.route.id;
       if (outcome.kind === "response") entry.status = outcome.status;
       if (outcome.kind === "failed" && outcome.status !== undefined) entry.status = outcome.status;
+      if (reconciled) entry.reconciled = true;
       await deps.audit.record(entry);
       return outcome;
     };
@@ -360,6 +363,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
             if (verdict.kind === "found") {
               // It did happen: this is the success, do not repeat it.
               result = { kind: "response", ...verdict.response };
+              reconciled = true;
               break;
             }
             if (verdict.kind === "not_found") {

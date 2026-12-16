@@ -155,6 +155,8 @@ export interface AuditEntry {
   status?: number;
   attempts: number;
   latencyMs: number;
+  /** The write timed out and the reconcile check proved it happened, so it was not repeated. */
+  reconciled?: true;
 }
 
 export interface AuditSink {
