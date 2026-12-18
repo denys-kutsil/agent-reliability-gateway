@@ -14,12 +14,16 @@ describe("reliability.example.yaml", () => {
       "calendar-create",
       "report-build",
       "mail-send",
+      "crm-search",
     ]);
     expect(config.routes.find((r) => r.id === "report-build")?.mode).toBe("async");
+    expect(config.routes.find((r) => r.id === "crm-search")?.auth?.scheme).toBe("oauth2");
+    expect(config.defaultRateLimit).toEqual({ capacity: 5, refillPerSecond: 5 });
     expect(config.allowedHosts).toEqual([
       "calendar.example.com",
       "mail.example.com",
       "reports.example.com",
+      "crm.example.com",
     ]);
   });
 });

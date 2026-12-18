@@ -57,9 +57,36 @@ export interface IdempotencyStore {
 
 export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterMs: number };
 
+/** What the provider's answer says about its limits (see ARG-61 and ADR-016). */
+export type RateSignal =
+  /** A success. `remaining` and `resetMs` come from the rate-limit headers, when it sent any. */
+  | { kind: "ok"; remaining?: number; resetMs?: number; ratePerSecond?: number }
+  /** A 429. `retryAfterMs` is the provider's own `Retry-After`. */
+  | { kind: "rate_limited"; retryAfterMs?: number };
+
+/** What the gateway learned about one bucket; shown in `gateway://status`. */
+export interface LearnedRate {
+  key: string;
+  /** The rate the bucket refills at now, requests per second. */
+  currentPerSecond: number;
+  /** The highest rate it may climb back to: the configured limit, or lower if headers said so. */
+  ceilingPerSecond: number;
+  /** How many 429s were seen. */
+  rateLimited: number;
+  /** Set after a 429: at what rate the 429s started and what the gateway suggests. */
+  hint?: { observedPerSecond: number; suggestedPerSecond: number };
+}
+
 export interface RateLimitStore {
   /** Takes one token from the route's bucket if there is one. */
   tryConsume(routeId: string, limit: RateLimitConfig): Promise<RateLimitDecision>;
+  /**
+   * Tells the bucket what the provider answered, so it can slow down after a 429 and speed up
+   * again slowly (AIMD). Optional: a store that cannot learn keeps the configured rate.
+   */
+  observe?(key: string, limit: RateLimitConfig, signal: RateSignal): Promise<void>;
+  /** What was learned so far, for the operator. Optional like `observe`. */
+  learned?(): LearnedRate[];
 }
 
 export type CircuitDecision =
@@ -167,6 +194,8 @@ export interface AuditSink {
 export type GatewayEvent =
   | { type: "CircuitOpened"; key: string }
   | { type: "BudgetExceeded"; taskId: string }
+  /** The provider rejected the route's key (a 401 after any token refresh). Needs a human. */
+  | { type: "KeyInvalid"; routeId: string }
   | { type: "HttpCallFailed"; taskId: string; routeId?: string; message: string };
 
 export interface EventBus {

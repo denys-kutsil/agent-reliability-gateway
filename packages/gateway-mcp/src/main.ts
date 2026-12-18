@@ -23,7 +23,7 @@ if (problems.length > 0) {
 }
 
 const metrics = new RouteMetrics();
-const { handle, getJob } = buildGateway({
+const { handle, getJob, learnedLimits } = buildGateway({
   config,
   upstream: new FetchUpstream(),
   audit: new FileAuditSink(auditPath),
@@ -35,7 +35,7 @@ const server = createGatewayServer({
   // The tool is offered only when some route is async, so other setups see no extra tool.
   ...(config.routes.some((route) => route.mode === "async") && { getJob }),
   defaultTaskId: "default",
-  status: () => buildStatus(config.routes, metrics),
+  status: () => buildStatus(config.routes, metrics, learnedLimits()),
 });
 await server.connect(new StdioServerTransport());
 console.error(`gateway-mcp ready: ${config.routes.length} route(s), audit -> ${auditPath}`);

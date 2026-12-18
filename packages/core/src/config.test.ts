@@ -98,6 +98,66 @@ routes:
     expect(problems(text).join()).toContain("routes[0].auth.secretRef");
   });
 
+  describe("auth schemes (ARG-61)", () => {
+    const withAuth = (auth: string): string =>
+      `routes:\n  - id: a\n    match: { host: x.com, path: /a }\n    auth: ${auth}`;
+    const authOf = (auth: string) => routesOf(parseGatewayConfig(withAuth(auth)))[0]?.auth;
+
+    it("reads each scheme", () => {
+      expect(authOf('{ scheme: bearer, secretRef: "env:K" }')).toEqual({
+        scheme: "bearer",
+        secretRef: "env:K",
+      });
+      expect(authOf('{ scheme: basic, username: bot, secretRef: "env:K" }')).toEqual({
+        scheme: "basic",
+        username: "bot",
+        secretRef: "env:K",
+      });
+      expect(authOf('{ scheme: query, param: api_key, secretRef: "env:K" }')).toEqual({
+        scheme: "query",
+        param: "api_key",
+        secretRef: "env:K",
+      });
+      expect(
+        authOf(
+          '{ scheme: oauth2, tokenUrl: "https://id.x.com/token", clientId: c, scope: read, secretRef: "env:K" }',
+        ),
+      ).toEqual({
+        scheme: "oauth2",
+        tokenUrl: "https://id.x.com/token",
+        clientId: "c",
+        scope: "read",
+        secretRef: "env:K",
+      });
+    });
+
+    it("says which field a scheme is missing or does not use", () => {
+      expect(problems(withAuth('{ scheme: basic, secretRef: "env:K" }'))).toEqual([
+        'routes[0].auth.username: required by the "basic" scheme',
+      ]);
+      expect(problems(withAuth('{ scheme: bearer, header: X, secretRef: "env:K" }'))).toEqual([
+        'routes[0].auth.header: not used by the "bearer" scheme',
+      ]);
+      expect(problems(withAuth('{ secretRef: "env:K" }'))).toEqual([
+        'routes[0].auth.header: required by the "header" scheme',
+      ]);
+    });
+
+    it("sends the client secret to https only (a local mock may use http)", () => {
+      const oauth = (url: string) =>
+        `{ scheme: oauth2, tokenUrl: "${url}", clientId: c, secretRef: "env:K" }`;
+      expect(problems(withAuth(oauth("http://id.x.com/token")))).toEqual([
+        expect.stringContaining("routes[0].auth.tokenUrl"),
+      ]);
+      expect(authOf(oauth("http://127.0.0.1:9000/token"))).toBeDefined();
+    });
+  });
+
+  it("reads a default rate limit and passes it to the pipeline", () => {
+    const config = parseGatewayConfig("defaultRateLimit: { capacity: 5, refillPerSecond: 5 }");
+    expect(pipelineOptionsOf(config).defaultRateLimit).toEqual({ capacity: 5, refillPerSecond: 5 });
+  });
+
   it("reports broken YAML with a line", () => {
     expect(problems("routes: [\n  - id")[0]).toMatch(/not valid YAML/);
   });

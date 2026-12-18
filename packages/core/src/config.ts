@@ -1,7 +1,7 @@
 import { parse as parseYaml, YAMLParseError } from "yaml";
 import { z } from "zod";
 import type { PipelineOptions } from "./pipeline/pipeline.js";
-import { HTTP_METHODS, type Route } from "./types.js";
+import { HTTP_METHODS, type Route, type RouteAuth } from "./types.js";
 
 /**
  * `reliability.yaml`: how the gateway treats calls to each API. This is the only place a new API
@@ -17,6 +17,94 @@ const secretRef = z
   .string()
   .regex(/^(env:[A-Za-z_][A-Za-z0-9_]*|ssm:\/\S+)$/, 'must look like "env:NAME" or "ssm:/path"');
 
+/** Which extra fields each scheme needs. `scope` is the only optional one. */
+const AUTH_FIELDS = {
+  header: ["header"],
+  bearer: [],
+  basic: ["username"],
+  query: ["param"],
+  oauth2: ["tokenUrl", "clientId", "scope"],
+} as const;
+const AUTH_OPTIONAL = new Set(["scope"]);
+
+/** The token request carries the client secret, so it goes over TLS (a local mock may use http). */
+const isSafeTokenUrl = (text: string): boolean => {
+  const url = URL.parse(text);
+  if (!url) return false;
+  return url.protocol === "https:" || ["localhost", "127.0.0.1"].includes(url.hostname);
+};
+
+const authSchema = z
+  .object({
+    scheme: z.enum(["header", "bearer", "basic", "query", "oauth2"]).optional(),
+    header: z.string().min(1).optional(),
+    username: z.string().min(1).optional(),
+    param: z.string().min(1).optional(),
+    tokenUrl: z.string().optional(),
+    clientId: z.string().min(1).optional(),
+    scope: z.string().min(1).optional(),
+    secretRef,
+  })
+  .strict()
+  // One flat shape, checked per scheme, so an error names the field (routes[0].auth.secretRef).
+  .superRefine((auth, ctx) => {
+    const scheme = auth.scheme ?? "header";
+    const allowed: readonly string[] = AUTH_FIELDS[scheme];
+    for (const field of new Set(Object.values(AUTH_FIELDS).flat())) {
+      const present = (auth as Record<string, unknown>)[field] !== undefined;
+      if (present && !allowed.includes(field)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `not used by the "${scheme}" scheme`,
+        });
+      } else if (!present && allowed.includes(field) && !AUTH_OPTIONAL.has(field)) {
+        ctx.addIssue({
+          code: "custom",
+          path: [field],
+          message: `required by the "${scheme}" scheme`,
+        });
+      }
+    }
+    if (auth.tokenUrl !== undefined && !isSafeTokenUrl(auth.tokenUrl)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tokenUrl"],
+        message: "must be an https:// URL (http only for localhost)",
+      });
+    }
+  })
+  .transform((auth): RouteAuth => {
+    const { secretRef: ref } = auth;
+    switch (auth.scheme ?? "header") {
+      case "bearer":
+        return { scheme: "bearer", secretRef: ref };
+      case "basic":
+        return { scheme: "basic", username: auth.username ?? "", secretRef: ref };
+      case "query":
+        return { scheme: "query", param: auth.param ?? "", secretRef: ref };
+      case "oauth2":
+        return {
+          scheme: "oauth2",
+          tokenUrl: auth.tokenUrl ?? "",
+          clientId: auth.clientId ?? "",
+          ...(auth.scope === undefined ? {} : { scope: auth.scope }),
+          secretRef: ref,
+        };
+      case "header":
+        // keep the original shape: a rule without `scheme` stays `{ header, secretRef }`
+        return {
+          ...(auth.scheme === undefined ? {} : { scheme: "header" as const }),
+          header: auth.header ?? "",
+          secretRef: ref,
+        };
+    }
+  });
+
+const rateLimitSchema = z
+  .object({ capacity: positiveInt, refillPerSecond: z.number().positive() })
+  .strict();
+
 const routeSchema = z
   .object({
     id: z.string().min(1),
@@ -29,10 +117,7 @@ const routeSchema = z
       .strict(),
     /** `async`: queue the call and answer with a job id. Needs a queue (local mode has one). */
     mode: z.enum(["sync", "async"]).optional(),
-    auth: z
-      .object({ header: z.string().min(1), secretRef })
-      .strict()
-      .optional(),
+    auth: authSchema.optional(),
     policy: z
       .object({
         idempotency: z
@@ -47,10 +132,7 @@ const routeSchema = z
           .strict()
           .refine((r) => r.capDelayMs >= r.baseDelayMs, "capDelayMs must not be below baseDelayMs")
           .optional(),
-        rateLimit: z
-          .object({ capacity: positiveInt, refillPerSecond: z.number().positive() })
-          .strict()
-          .optional(),
+        rateLimit: rateLimitSchema.optional(),
         circuitBreaker: z
           .object({ failureThreshold: positiveInt, windowMs: positiveInt, cooldownMs: positiveInt })
           .strict()
@@ -79,6 +161,11 @@ export const gatewayConfigSchema = z
       .object({ maxCalls: positiveInt, maxCostUsd: z.number().nonnegative() })
       .strict()
       .optional(),
+    /**
+     * For routes with no `rateLimit`: one bucket per host, learning from 429s. Without it the
+     * gateway applies its own conservative default (ADR-016).
+     */
+    defaultRateLimit: rateLimitSchema.optional(),
     routes: z.array(routeSchema).default([]),
   })
   .strict()
@@ -143,5 +230,6 @@ export function pipelineOptionsOf(config: GatewayConfig): PipelineOptions {
     allowUnknownHosts: config.default === "audit-only",
     ...(config.allowedHosts && { allowedHosts: config.allowedHosts }),
     ...(config.budget && { budget: config.budget }),
+    ...(config.defaultRateLimit && { defaultRateLimit: config.defaultRateLimit }),
   };
 }

@@ -33,6 +33,12 @@ export {
   retryDelayMs,
   type RetryPolicy,
 } from "./pipeline/retry.js";
+export { AIMD, type AdaptiveRate } from "./pipeline/adaptive-rate.js";
+export {
+  parseRateLimitHeaders,
+  rateSignalOf,
+  type RateLimitInfo,
+} from "./pipeline/rate-limit-headers.js";
 export {
   buildReconcileUrl,
   interpretReconcile,
