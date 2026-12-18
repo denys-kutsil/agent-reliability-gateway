@@ -11,12 +11,15 @@ in `packages/core` (idempotency, retry, reconcile, rate limit wait, circuit brea
 the MCP server `packages/gateway-mcp` (`http_request`, `gateway://status`), `pnpm demo`, and the
 DynamoDB adapters for idempotency, the token bucket, the circuit breaker, budgets and jobs, async
 routes via SQS with a worker and DLQ, and the audit adapters (S3 batches, EMF metrics, structured
-logs; ADR-015). The NestJS control-plane skeleton (ARG-48) is in `packages/control-plane`. Next:
-finish Stage 5, then Stage 3 (LLM layer). The AWS adapters are not wired into `gateway-mcp` yet and
-no Lambda runs the gateway (ARG-21); local mode keeps state in memory. Everything below describes
-the intended design from the project plan. Work is tracked as numbered issues (ARG-nn) in Linear
-(workspace "Agent Reliability Gateway", https://linear.app/agent-reliability-gateway), which is the
-source of truth for tasks and acceptance criteria. Read the issue before implementing anything.
+logs; ADR-015), access schemes (bearer, basic, key in query, OAuth2 client credentials with a cached
+token and one refresh on 401) and rate limits that learn from 429s and headers (AIMD, per-host
+default; ARG-61, ADR-016). The NestJS control-plane skeleton (ARG-48) is in
+`packages/control-plane`. Next: Run D (ARG-17) needs the LLM agent, so Stage 3 (LLM layer) comes
+first. The AWS adapters are not wired into `gateway-mcp` yet and no Lambda runs the gateway
+(ARG-21); local mode keeps state in memory. Everything below describes the intended design from the
+project plan. Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability
+Gateway", https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and
+acceptance criteria. Read the issue before implementing anything.
 
 ## What this is
 

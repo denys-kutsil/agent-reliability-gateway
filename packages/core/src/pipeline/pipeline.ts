@@ -23,11 +23,13 @@ import {
   type HttpCall,
   type HttpResponse,
   type PipelineStep,
+  type RateLimitConfig,
   type Route,
   type UpstreamResult,
 } from "../types.js";
 import { idempotencyKey } from "./idempotency-key.js";
 import { buildReconcileUrl, interpretReconcile } from "./reconcile.js";
+import { rateSignalOf } from "./rate-limit-headers.js";
 import { isRetryable, retryDelayMs } from "./retry.js";
 import { parseUrl } from "../util/url.js";
 
@@ -64,6 +66,12 @@ export interface PipelineOptions {
    * "rate limited, retry in X". 0 means never wait. The wait also stays inside `deadlineMs`.
    */
   rateLimitMaxWaitMs?: number;
+  /**
+   * A route with no `rateLimit` of its own shares this bucket with the other routes of its host,
+   * and the bucket learns from 429s and rate-limit headers (ADR-016). Without it such a route has
+   * no limit at all. The gateway sets a conservative one; the core does not guess a number.
+   */
+  defaultRateLimit?: RateLimitConfig;
 }
 
 const DEFAULTS = {
@@ -73,7 +81,7 @@ const DEFAULTS = {
   upstreamTimeoutMs: 10_000,
   deadlineMs: 30_000,
   rateLimitMaxWaitMs: 5_000,
-} satisfies Omit<Required<PipelineOptions>, "allowedHosts">;
+} satisfies Omit<Required<PipelineOptions>, "allowedHosts" | "defaultRateLimit">;
 
 const isSuccess = (status: number): boolean => status >= 200 && status < 300;
 
@@ -138,6 +146,19 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       if (reconciled) entry.reconciled = true;
       await deps.audit.record(entry);
       return outcome;
+    };
+
+    // What the answer says about the provider's limit goes to the bucket. It must never break the call.
+    const learnRate = async (
+      key: string,
+      limit: RateLimitConfig,
+      response: { status: number; headers: Record<string, string> },
+    ): Promise<void> => {
+      try {
+        await deps.rateLimits.observe?.(key, limit, rateSignalOf(response, deps.clock.now()));
+      } catch {
+        // learning is a bonus; the configured limit still holds
+      }
     };
 
     const deny = (endedAt: PipelineStep, reason: DenyReason, message: string, hint?: string) =>
@@ -296,10 +317,11 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       }
     }
 
-    // 5. rate limit (per route)
-    const limit = route.policy.rateLimit;
+    // 5. rate limit: per route, or per host for a route with no limit of its own
+    const limit = route.policy.rateLimit ?? settings.defaultRateLimit;
+    const bucketKey = route.policy.rateLimit ? route.id : `host:${host}`;
     if (limit) {
-      let decision = await deps.rateLimits.tryConsume(route.id, limit);
+      let decision = await deps.rateLimits.tryConsume(bucketKey, limit);
       let waited = 0;
       // Waiting is cheaper for the agent than a refusal, as long as the token is close.
       while (
@@ -309,7 +331,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       ) {
         waited += decision.retryAfterMs;
         await deps.clock.sleep(decision.retryAfterMs);
-        decision = await deps.rateLimits.tryConsume(route.id, limit);
+        decision = await deps.rateLimits.tryConsume(bucketKey, limit);
       }
       if (!decision.allowed) {
         await release();
@@ -344,6 +366,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
         ...(call.body === undefined ? {} : { body: call.body }),
         timeoutMs: settings.upstreamTimeoutMs,
       });
+      if (limit && result.kind === "response") await learnRate(bucketKey, limit, result);
       if (result.kind === "response" && !isFailureStatus(result.status)) break;
 
       let retryable = isRetryable(call.method, result);
@@ -382,7 +405,7 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
       if (deps.clock.now() + delay - startedAt > settings.deadlineMs) break;
       await deps.clock.sleep(delay);
       // every attempt is a request to the provider, so every attempt needs a token
-      if (limit && !(await deps.rateLimits.tryConsume(route.id, limit)).allowed) break;
+      if (limit && !(await deps.rateLimits.tryConsume(bucketKey, limit)).allowed) break;
     }
 
     if (result.kind === "response" && !isFailureStatus(result.status)) {
@@ -425,7 +448,14 @@ export function createPipeline(deps: PipelineDeps, options: PipelineOptions = {}
     await release();
     const errorClass: ErrorClass =
       result.kind === "response" ? classify(result.status) : "retryable";
-    const message = describeFailure(result);
+    // A 401 that got here is final: a gateway that signs with a token has already refreshed it
+    // once and retried (see withRouteAuth). Another try would fail the same way, so it is not
+    // repeated; a person has to fix the key.
+    const keyRejected = result.kind === "response" && result.status === 401;
+    const message = keyRejected
+      ? `provider answered 401: the key of route ${route.id} was rejected`
+      : describeFailure(result);
+    if (keyRejected) await emit({ type: "KeyInvalid", routeId: route.id });
     await emit({ type: "HttpCallFailed", taskId: call.taskId, routeId: route.id, message });
     return finish(
       "upstream",

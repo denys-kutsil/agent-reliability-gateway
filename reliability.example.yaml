@@ -9,6 +9,11 @@ allowedHosts:
   - calendar.example.com
   - mail.example.com
   - reports.example.com
+  - crm.example.com
+
+# Optional. A route with no rateLimit of its own shares one bucket per host. It learns: a 429
+# halves the rate, a run of successes raises it again, up to this. Default: 5 per second.
+defaultRateLimit: { capacity: 5, refillPerSecond: 5 }
 
 routes:
   # The provider can search by our own reference, so after a lost answer the gateway asks it
@@ -39,3 +44,20 @@ routes:
       retry: { maxAttempts: 3, baseDelayMs: 200, capDelayMs: 5000 }
       rateLimit: { capacity: 10, refillPerSecond: 2 }
       circuitBreaker: { failureThreshold: 5, windowMs: 60000, cooldownMs: 30000 }
+
+  # Other ways to sign a call. Every scheme has a secretRef, never the key itself.
+  #   auth: { scheme: bearer, secretRef: "env:TOKEN" }                      Authorization: Bearer ...
+  #   auth: { scheme: basic, username: bot, secretRef: "env:PASSWORD" }     Authorization: Basic ...
+  #   auth: { scheme: query, param: api_key, secretRef: "env:KEY" }         ?api_key=...
+  #   auth: { header: X-Api-Key, secretRef: "env:KEY" }                     a raw value in a header
+  # OAuth2 client credentials: the gateway fetches the token, keeps it until it expires, and on a
+  # 401 replaces it once. A second 401 raises a KeyInvalid alert and the call is not repeated.
+  - id: crm-search
+    match: { host: crm.example.com, method: GET, path: /contacts/* }
+    auth:
+      scheme: oauth2
+      tokenUrl: "https://login.crm.example.com/oauth/token"
+      clientId: arg-gateway
+      scope: contacts.read
+      secretRef: "env:CRM_CLIENT_SECRET"
+    # No rateLimit: the host bucket applies and learns from 429s and RateLimit headers.

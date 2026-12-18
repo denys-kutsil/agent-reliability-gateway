@@ -36,12 +36,29 @@ export interface RouteMatch {
   path: string;
 }
 
-/** The gateway adds this header; the value comes from a secret reference, never from config. */
-export interface RouteAuth {
-  header: string;
-  /** Where the secret lives, e.g. "env:CALENDAR_KEY" or "ssm:/arg/calendar-key". */
-  secretRef: string;
-}
+/**
+ * How the gateway signs calls to an API. The agent never holds the key; the gateway adds it after
+ * the pipeline. Config holds only `secretRef` (e.g. "env:CALENDAR_KEY" or "ssm:/arg/key"), never a
+ * value. Every scheme has one, so one check can find every unreadable secret at startup.
+ *
+ * - no `scheme` (or "header"): the secret as the value of `header`, e.g. `X-Api-Key: <secret>`
+ * - `bearer`: `Authorization: Bearer <secret>`
+ * - `basic`: `Authorization: Basic base64(username:<secret>)`
+ * - `query`: the secret as the query parameter `param`
+ * - `oauth2`: client credentials. The secret is the client secret; the gateway fetches a token
+ *   from `tokenUrl`, caches it until it expires and sends it as a bearer token.
+ */
+export type RouteAuth =
+  | { scheme?: "header"; header: string; secretRef: string }
+  | { scheme: "bearer"; secretRef: string }
+  | { scheme: "basic"; username: string; secretRef: string }
+  | { scheme: "query"; param: string; secretRef: string }
+  | { scheme: "oauth2"; tokenUrl: string; clientId: string; scope?: string; secretRef: string };
+
+export type AuthScheme = NonNullable<RouteAuth["scheme"]>;
+
+/** The scheme of a rule; a rule written before schemes existed is a plain header. */
+export const authSchemeOf = (auth: RouteAuth): AuthScheme => auth.scheme ?? "header";
 
 /** Token bucket: `capacity` requests at once, refilled at `refillPerSecond`. */
 export interface RateLimitConfig {
