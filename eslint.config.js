@@ -46,8 +46,15 @@ export default tseslint.config(
               message: "core must not import infrastructure. Add a port and an adapter instead.",
             },
             {
-              group: ["@arg/providers-mock", "@arg/rag", "@arg/providers-mock/*", "@arg/rag/*"],
-              message: "core must not import the mock providers or the RAG server.",
+              group: [
+                "@arg/providers-mock",
+                "@arg/rag",
+                "@arg/llm",
+                "@arg/providers-mock/*",
+                "@arg/rag/*",
+                "@arg/llm/*",
+              ],
+              message: "core must not import the mock providers, the RAG server or the LLM layer.",
             },
           ],
         },

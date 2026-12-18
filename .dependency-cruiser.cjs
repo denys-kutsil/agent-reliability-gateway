@@ -12,6 +12,9 @@ const MOCKS_AND_RAG = {
   path: "^packages/(providers-mock|rag)/",
 };
 const MOCKS_AND_RAG_BY_NAME = { path: "^@arg/(providers-mock|rag)(/|$)" };
+// The model client is the agent's side; the gateway guards calls to HTTP APIs and never calls a model.
+const LLM = { path: "^packages/llm/" };
+const LLM_BY_NAME = { path: "^@arg/llm(/|$)" };
 
 /** Infrastructure the pure core must never touch. */
 // pnpm puts packages under node_modules/.pnpm/<name>@<version>/node_modules/<name>, so the pattern
@@ -51,6 +54,14 @@ module.exports = {
       severity: "error",
       from: { path: GATEWAY_MCP },
       to: MOCKS_AND_RAG_BY_NAME,
+    },
+    {
+      name: "core-and-gateway-not-to-llm",
+      comment:
+        "The LLM layer belongs to the agent. The core and the gateway must not depend on it.",
+      severity: "error",
+      from: { path: `${CORE}|${GATEWAY_MCP}` },
+      to: { path: `${LLM.path}|${LLM_BY_NAME.path}` },
     },
     {
       name: "core-not-to-infrastructure",
