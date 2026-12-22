@@ -15,11 +15,12 @@ logs; ADR-015), access schemes (bearer, basic, key in query, OAuth2 client crede
 token and one refresh on 401) and rate limits that learn from 429s and headers (AIMD, per-host
 default; ARG-61, ADR-016). The NestJS control-plane skeleton (ARG-48) is in
 `packages/control-plane`. Stage 3 (LLM layer) has started: `packages/llm` has the `LlmClient` port
-and an OpenAI-compatible adapter with cost and audit (ARG-30, ADR-017). Next: the fallback chain,
-structured outputs and evals (ARG-31, 32, 33), then Run D (ARG-17), which needs the LLM agent. The
-AWS adapters are not wired into `gateway-mcp` yet and no Lambda runs the gateway (ARG-21); local
-mode keeps state in memory. Everything below describes the intended design from the project plan.
-Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
+and an OpenAI-compatible adapter with cost and audit (ARG-30, ADR-017), and the fallback chain with
+the core circuit breaker per provider, configured in `llm.yaml` (ARG-31, ADR-018). Next: structured
+outputs and evals (ARG-32, 33), then Run D (ARG-17), which needs the LLM agent. The AWS adapters are
+not wired into `gateway-mcp` yet and no Lambda runs the gateway (ARG-21); local mode keeps state in
+memory. Everything below describes the intended design from the project plan. Work is tracked as
+numbered issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
 https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
 criteria. Read the issue before implementing anything.
 

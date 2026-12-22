@@ -53,8 +53,24 @@ export interface ChatResponse {
   latencyMs: number;
 }
 
+/**
+ * Why a model call failed. What each kind means for the fallback chain is in one table,
+ * `FALLBACK_POLICY` in `fallback-policy.ts`.
+ * - `auth`: 401 or 403, the key for this provider is wrong or lacks access.
+ * - `not_found`: 404, this provider does not know the model or the URL.
+ * - `client`: any other 4xx, the request itself is wrong.
+ * - `unavailable`: a fallback chain found no provider that could answer.
+ */
 export type LlmErrorKind =
-  "timeout" | "network" | "rate_limited" | "server" | "client" | "bad_response";
+  | "timeout"
+  | "network"
+  | "rate_limited"
+  | "server"
+  | "auth"
+  | "not_found"
+  | "client"
+  | "bad_response"
+  | "unavailable";
 
 /** A failed model call. `kind` is what a fallback chain needs to decide the next step. */
 export class LlmError extends Error {
@@ -67,24 +83,22 @@ export class LlmError extends Error {
     super(message);
     this.name = "LlmError";
   }
-
-  /** The same request may work on another provider or later. */
-  get transient(): boolean {
-    return this.kind !== "client" && this.kind !== "bad_response";
-  }
 }
 
 export interface LlmClient {
   chat(request: ChatRequest): Promise<ChatResponse>;
 }
 
-/** One line per model call, successful or not. */
+/**
+ * One line per model call, successful or not, and one per provider a fallback chain skipped
+ * because its circuit was open (`circuit_open`, no `model`: nothing was called).
+ */
 export interface LlmAuditEntry {
   at: number;
   taskId: string;
   provider: string;
-  model: string;
-  outcome: "ok" | LlmErrorKind;
+  model?: string;
+  outcome: "ok" | LlmErrorKind | "circuit_open";
   status?: number;
   inputTokens?: number;
   outputTokens?: number;

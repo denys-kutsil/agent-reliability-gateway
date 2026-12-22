@@ -1,5 +1,23 @@
 export const packageName = "@arg/llm" as const;
 export { InMemoryLlmAudit } from "./audit.js";
+export {
+  circuitKeyOf,
+  FallbackLlmClient,
+  LlmChainError,
+  type ChainAttempt,
+  type ChainProvider,
+  type FallbackLlmClientConfig,
+} from "./fallback.js";
+export { FallbackMetrics, type FallbackStats, type ProviderStats } from "./fallback-metrics.js";
+export { FALLBACK_POLICY, type FallbackRule } from "./fallback-policy.js";
+export {
+  createLlmChain,
+  llmConfigSchema,
+  LlmConfigError,
+  parseLlmConfig,
+  type LlmChainDeps,
+  type LlmConfig,
+} from "./llm-config.js";
 export { OpenAiCompatibleClient, type OpenAiCompatibleConfig } from "./openai-compatible.js";
 export { costUsd, type ModelPrice, type PriceTable } from "./pricing.js";
 export * from "./types.js";

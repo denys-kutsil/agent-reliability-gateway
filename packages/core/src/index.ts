@@ -45,6 +45,7 @@ export {
   type ReconcileVerdict,
 } from "./pipeline/reconcile.js";
 export {
+  circuitBreakerSchema,
   ConfigError,
   gatewayConfigSchema,
   parseGatewayConfig,

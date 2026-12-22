@@ -185,6 +185,10 @@ async function httpError(res: Response): Promise<LlmError> {
     return new LlmError("rate_limited", message, 429, retryAfterMs(res.headers.get("retry-after")));
   }
   if (res.status >= 500) return new LlmError("server", message, res.status);
+  // These two say "this provider, as we configured it, cannot answer", not "the request is wrong",
+  // so the fallback chain may ask the next provider.
+  if (res.status === 401 || res.status === 403) return new LlmError("auth", message, res.status);
+  if (res.status === 404) return new LlmError("not_found", message, res.status);
   return new LlmError("client", message, res.status);
 }
 
