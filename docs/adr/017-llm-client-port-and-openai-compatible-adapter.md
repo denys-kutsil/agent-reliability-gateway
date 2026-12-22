@@ -1,6 +1,6 @@
 # ADR-017: `LlmClient` port and one OpenAI-compatible adapter
 
-Status: accepted.
+Status: accepted. Error kinds and the `transient` flag changed by ADR-018.
 
 ## Context
 

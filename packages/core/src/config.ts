@@ -13,6 +13,11 @@ import { HTTP_METHODS, type Route, type RouteAuth } from "./types.js";
 
 const positiveInt = z.number().int().positive();
 
+/** Also used by the LLM fallback chain's config (`@arg/llm`), so both check it the same way. */
+export const circuitBreakerSchema = z
+  .object({ failureThreshold: positiveInt, windowMs: positiveInt, cooldownMs: positiveInt })
+  .strict();
+
 const secretRef = z
   .string()
   .regex(/^(env:[A-Za-z_][A-Za-z0-9_]*|ssm:\/\S+)$/, 'must look like "env:NAME" or "ssm:/path"');
@@ -133,10 +138,7 @@ const routeSchema = z
           .refine((r) => r.capDelayMs >= r.baseDelayMs, "capDelayMs must not be below baseDelayMs")
           .optional(),
         rateLimit: rateLimitSchema.optional(),
-        circuitBreaker: z
-          .object({ failureThreshold: positiveInt, windowMs: positiveInt, cooldownMs: positiveInt })
-          .strict()
-          .optional(),
+        circuitBreaker: circuitBreakerSchema.optional(),
         reconcile: z
           .object({
             path: z.string().startsWith("/", 'must start with "/"'),

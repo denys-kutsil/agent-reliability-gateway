@@ -149,7 +149,6 @@ describe("OpenAiCompatibleClient", () => {
       kind: "rate_limited",
       status: 429,
       retryAfterMs: 7000,
-      transient: true,
     });
     expect(audit.entries[0]).toMatchObject({
       outcome: "rate_limited",
@@ -158,19 +157,18 @@ describe("OpenAiCompatibleClient", () => {
     });
   });
 
-  it("maps 5xx to server (transient) and other 4xx to client (not transient)", async () => {
-    const server = setup(async () => new Response("boom", { status: 503 }));
-    await expect(server.client.chat(request)).rejects.toMatchObject({
-      kind: "server",
-      transient: true,
-    });
-
-    const client4xx = setup(async () => new Response("bad key", { status: 401 }));
-    await expect(client4xx.client.chat(request)).rejects.toMatchObject({
-      kind: "client",
-      status: 401,
-      transient: false,
-    });
+  it.each([
+    [503, "server"],
+    [500, "server"],
+    [401, "auth"],
+    [403, "auth"],
+    [404, "not_found"],
+    [400, "client"],
+    [422, "client"],
+  ] as const)("maps HTTP %i to %s", async (status, kind) => {
+    const { client, audit } = setup(async () => new Response("nope", { status }));
+    await expect(client.chat(request)).rejects.toMatchObject({ kind, status });
+    expect(audit.entries[0]).toMatchObject({ outcome: kind, status });
   });
 
   it("maps a timeout and a network failure", async () => {
@@ -193,10 +191,7 @@ describe("OpenAiCompatibleClient", () => {
 
   it("treats a body without choices or not JSON as bad_response", async () => {
     const empty = setup(async () => json({ choices: [] }));
-    await expect(empty.client.chat(request)).rejects.toMatchObject({
-      kind: "bad_response",
-      transient: false,
-    });
+    await expect(empty.client.chat(request)).rejects.toMatchObject({ kind: "bad_response" });
 
     const html = setup(async () => new Response("<html>", { status: 200 }));
     await expect(html.client.chat(request)).rejects.toMatchObject({ kind: "bad_response" });

@@ -1,0 +1,32 @@
+# Example of llm.yaml: the models the LLM agent asks, in order (ARG-31, ADR-018).
+# Copy to llm.yaml and edit. Keys are never written here, only the name of the environment
+# variable that holds each one.
+
+# The first provider that can answer does. 429, 5xx, a timeout, a bad key (401/403), an unknown
+# model (404) or a broken answer: the next one is asked. Any other 4xx means the request is wrong,
+# so the chain stops and returns the error.
+providers:
+  - name: gemini
+    # Gemini's OpenAI-compatible endpoint.
+    baseUrl: https://generativelanguage.googleapis.com/v1beta/openai
+    model: gemini-2.5-flash
+    apiKeyEnv: GEMINI_API_KEY
+    timeoutMs: 30000
+    # US dollars per million tokens, by the model name the provider reports. A model missing
+    # here gets cost null (unknown), never 0. Take the numbers from the provider's price page.
+    prices: {}
+
+  - name: openrouter
+    baseUrl: https://openrouter.ai/api/v1
+    model: meta-llama/llama-3.3-70b-instruct:free
+    apiKeyEnv: OPENROUTER_API_KEY
+    timeoutMs: 30000
+    prices: {}
+
+# One circuit breaker per provider, the same rules as the gateway's: open after
+# `failureThreshold` failures (timeout, network, 5xx, broken answer) within `windowMs`, skip the
+# provider for `cooldownMs`, then let exactly one probe through.
+circuitBreaker:
+  failureThreshold: 3
+  windowMs: 60000
+  cooldownMs: 30000
