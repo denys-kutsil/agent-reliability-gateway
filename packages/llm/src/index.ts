@@ -20,4 +20,18 @@ export {
 } from "./llm-config.js";
 export { OpenAiCompatibleClient, type OpenAiCompatibleConfig } from "./openai-compatible.js";
 export { costUsd, type ModelPrice, type PriceTable } from "./pricing.js";
+export {
+  MAX_REPAIR_ATTEMPTS,
+  REPAIR_ERROR_MAX_CHARS,
+  repairPrompt,
+  type InvalidAnswerKind,
+} from "./repair-policy.js";
+export {
+  chatStructured,
+  jsonSchemaOf,
+  parseStructured,
+  type ParseResult,
+  type StructuredRequest,
+  type StructuredResult,
+} from "./structured-output.js";
 export * from "./types.js";
