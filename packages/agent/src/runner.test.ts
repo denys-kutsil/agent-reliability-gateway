@@ -4,10 +4,13 @@ import { DEFAULT_RUN, runConfigA } from "./runner.js";
 
 // Short hang so simulated timeouts do not slow the suite down.
 const fast = { ...DEFAULT_RUN, tasks: 40, timeoutMs: 100, hangMs: 300 };
+// The "none" profile never hangs, so a long timeout costs nothing. With 100 ms a slow CI runner
+// timed out on ordinary answers and the agent repeated writes that had already worked.
+const noFaults = { ...DEFAULT_RUN, tasks: 40, timeoutMs: 5_000, hangMs: 10_000 };
 
 describe("runner, config A", () => {
   it("creates exactly one record per provider and no duplicates when nothing fails", async () => {
-    const records = await runConfigA({ ...fast, profile: "none" });
+    const records = await runConfigA({ ...noFaults, profile: "none" });
     expect(records).toHaveLength(40);
     for (const r of records) {
       expect(r).toMatchObject({
