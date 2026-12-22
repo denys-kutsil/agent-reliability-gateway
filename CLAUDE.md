@@ -14,12 +14,14 @@ routes via SQS with a worker and DLQ, and the audit adapters (S3 batches, EMF me
 logs; ADR-015), access schemes (bearer, basic, key in query, OAuth2 client credentials with a cached
 token and one refresh on 401) and rate limits that learn from 429s and headers (AIMD, per-host
 default; ARG-61, ADR-016). The NestJS control-plane skeleton (ARG-48) is in
-`packages/control-plane`. Next: Run D (ARG-17) needs the LLM agent, so Stage 3 (LLM layer) comes
-first. The AWS adapters are not wired into `gateway-mcp` yet and no Lambda runs the gateway
-(ARG-21); local mode keeps state in memory. Everything below describes the intended design from the
-project plan. Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability
-Gateway", https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and
-acceptance criteria. Read the issue before implementing anything.
+`packages/control-plane`. Stage 3 (LLM layer) has started: `packages/llm` has the `LlmClient` port
+and an OpenAI-compatible adapter with cost and audit (ARG-30, ADR-017). Next: the fallback chain,
+structured outputs and evals (ARG-31, 32, 33), then Run D (ARG-17), which needs the LLM agent. The
+AWS adapters are not wired into `gateway-mcp` yet and no Lambda runs the gateway (ARG-21); local
+mode keeps state in memory. Everything below describes the intended design from the project plan.
+Work is tracked as numbered issues (ARG-nn) in Linear (workspace "Agent Reliability Gateway",
+https://linear.app/agent-reliability-gateway), which is the source of truth for tasks and acceptance
+criteria. Read the issue before implementing anything.
 
 ## What this is
 
